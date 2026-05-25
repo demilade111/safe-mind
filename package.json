@@ -1,0 +1,19 @@
+{
+  "name": "safe-mind",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Safe Mind — culturally-aware mental health support platform for international students. Microservices monorepo.",
+  "workspaces": [
+    "auth-service",
+    "user-service"
+  ],
+  "scripts": {
+    "dev": "docker compose up --build",
+    "down": "docker compose down",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm test --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
