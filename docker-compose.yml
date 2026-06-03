@@ -9,6 +9,7 @@ services:
       - "${POSTGRES_PORT}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
       interval: 5s
@@ -26,6 +27,7 @@ services:
     depends_on:
       - auth-service
       - user-service
+      - booking-service
 
   auth-service:
     build:
@@ -33,13 +35,25 @@ services:
       dockerfile: auth-service/Dockerfile
     environment:
       PORT: 3001
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
     ports:
       - "${AUTH_SERVICE_PORT}:3001"
     volumes:
       - ./auth-service/src:/app/auth-service/src
+      - ./auth-service/drizzle:/app/auth-service/drizzle
+      - ./shared/verifyToken/src:/app/shared/verifyToken/src
+      - ./shared/db/src:/app/shared/db/src
     depends_on:
       postgres:
         condition: service_healthy
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3001/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
 
   user-service:
     build:
@@ -47,13 +61,39 @@ services:
       dockerfile: user-service/Dockerfile
     environment:
       PORT: 3002
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
     ports:
       - "${USER_SERVICE_PORT}:3002"
     volumes:
       - ./user-service/src:/app/user-service/src
+      - ./user-service/drizzle:/app/user-service/drizzle
+      - ./shared/verifyToken/src:/app/shared/verifyToken/src
+      - ./shared/db/src:/app/shared/db/src
     depends_on:
-      postgres:
+      auth-service:
         condition: service_healthy
+    restart: on-failure
+
+  booking-service:
+    build:
+      context: .
+      dockerfile: booking-service/Dockerfile
+    environment:
+      PORT: 3003
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "3003:3003"
+    volumes:
+      - ./booking-service/src:/app/booking-service/src
+      - ./booking-service/drizzle:/app/booking-service/drizzle
+      - ./shared/verifyToken/src:/app/shared/verifyToken/src
+      - ./shared/db/src:/app/shared/db/src
+    depends_on:
+      auth-service:
+        condition: service_healthy
+    restart: on-failure
 
 volumes:
   postgres_data:

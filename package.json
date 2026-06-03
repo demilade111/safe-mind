@@ -5,7 +5,9 @@
   "description": "Safe Mind — culturally-aware mental health support platform for international students. Microservices monorepo.",
   "workspaces": [
     "auth-service",
-    "user-service"
+    "user-service",
+    "booking-service",
+    "shared/*"
   ],
   "scripts": {
     "dev": "docker compose up --build",
