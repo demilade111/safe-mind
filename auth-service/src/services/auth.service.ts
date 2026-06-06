@@ -6,7 +6,8 @@ import { AppError } from "../errors/AppError";
 import { SignupInput, LoginInput } from "../validators/auth.validator";
 import { signToken } from "../lib/jwt";
 
-export async function signup({ email, password, role }: SignupInput): Promise<string> {
+
+export async function signup({ email, password, role }: SignupInput) {
   const [existing] = await db
     .select({ id: users.id })
     .from(users)
@@ -22,12 +23,13 @@ export async function signup({ email, password, role }: SignupInput): Promise<st
   const [newUser] = await db
     .insert(users)
     .values({ email, passwordHash, role })
-    .returning({ id: users.id, role: users.role });
+    .returning({ id: users.id, email: users.email, role: users.role });
 
-  return signToken(newUser.id, newUser.role);
+  const token = signToken(newUser.id, newUser.role);
+  return { user: newUser, token };
 }
 
-export async function login({ email, password }: LoginInput): Promise<string> {
+export async function login({ email, password }: LoginInput) {
   const [user] = await db
     .select()
     .from(users)
@@ -43,7 +45,8 @@ export async function login({ email, password }: LoginInput): Promise<string> {
     throw new AppError("Invalid email or password", 401);
   }
 
-  return signToken(user.id, user.role);
+  const token = signToken(user.id, user.role);
+  return { user: { id: user.id, email: user.email, role: user.role }, token };
 }
 
 export async function getMe(userId: string): Promise<{ id: string; email: string; role: "student" | "counselor" }> {
