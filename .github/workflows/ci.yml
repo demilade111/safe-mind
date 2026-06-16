@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD
 
 on:
   push:
@@ -11,6 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # ───── CI: is the code good? (runs on every push and PR) ─────
   build:
     name: Typecheck & build
     runs-on: ubuntu-latest
@@ -47,3 +48,31 @@ jobs:
 
       - name: Lint
         run: npm run lint --workspace frontend
+
+  # ───── CD: ship it (only after CI passes, only on master) ─────
+  deploy:
+    name: Build & push images
+    needs: [build, lint]
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [auth, user, booking, matching, wellness, community, moderation]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build & push ${{ matrix.service }}
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./${{ matrix.service }}-service/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/safemind-${{ matrix.service }}:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/safemind-${{ matrix.service }}:latest
