@@ -23,10 +23,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        # The committed lockfile is generated on macOS and hard-pins the host's
-        # Tailwind oxide binary, which fails on Linux runners (EBADPLATFORM).
-        # Drop it so npm resolves the correct native binaries for this platform.
-        run: rm -f package-lock.json && npm install --no-audit --no-fund
+        run: npm ci
 
       - name: Build all services (also typechecks)
         run: npm run build --workspaces --if-present
@@ -46,10 +43,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        # The committed lockfile is generated on macOS and hard-pins the host's
-        # Tailwind oxide binary, which fails on Linux runners (EBADPLATFORM).
-        # Drop it so npm resolves the correct native binaries for this platform.
-        run: rm -f package-lock.json && npm install --no-audit --no-fund
+        run: npm ci
 
       - name: Lint
         run: npm run lint --workspace frontend
