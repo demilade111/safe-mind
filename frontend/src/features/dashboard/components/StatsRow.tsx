@@ -1,42 +1,37 @@
 import useAuthStore from '../../auth/store/authStore'
 
-const studentStats = [
-  { label: 'Check-in streak', value: '0 days', detail: 'Start today' },
-  { label: 'Peer match', value: 'Pending', detail: 'Not matched yet' },
-  { label: 'Languages', value: '0', detail: 'On your profile' },
-]
-
-const mentorStats = [
-  { label: 'Active mentees', value: '0', detail: 'No connections yet' },
-  { label: 'Response rate', value: '—', detail: 'Reply within 24h' },
-  { label: 'Availability', value: 'Open', detail: 'Visible to students' },
-]
+function StatCard({ label, value, sub }: { label: string; value: string; sub: string }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-2xl border border-primary/10 bg-white px-4 py-3">
+      <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</p>
+      <p className="text-xl font-bold text-ink">{value}</p>
+      <p className="text-xs text-ink-muted">{sub}</p>
+    </div>
+  )
+}
 
 function StatsRow() {
-  const user = useAuthStore((state) => state.user)
-  const profile = useAuthStore((state) => state.profile)
+  const user = useAuthStore((s) => s.user)
+  const profile = useAuthStore((s) => s.profile)
 
-  const stats =
-    user?.role === 'peer_mentor' || user?.role === 'counselor'
-      ? mentorStats
-      : studentStats.map((item) =>
-          item.label === 'Languages'
-            ? { ...item, value: String(profile?.languages?.length ?? 0), detail: 'On your profile' }
-            : item,
-        )
+  if (user?.role === 'peer_mentor' || user?.role === 'counselor') {
+    return (
+      <div className="mt-5 grid grid-cols-2 gap-3">
+        <StatCard label="Active mentees" value="0" sub="No connections yet" />
+        <StatCard label="Availability" value="Open" sub="Visible to students" />
+      </div>
+    )
+  }
 
   return (
-    <div className="mt-6 grid gap-4 sm:grid-cols-3">
-      {stats.map(({ label, value, detail }) => (
-        <article
-          key={label}
-          className="rounded-2xl border border-primary/10 bg-white p-5 shadow-[0_12px_40px_-28px_rgba(22,59,48,0.35)]"
-        >
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">{label}</p>
-          <p className="mt-3 font-display text-2xl text-ink">{value}</p>
-          <p className="mt-1 text-xs text-ink-muted">{detail}</p>
-        </article>
-      ))}
+    <div className="mt-5 grid grid-cols-3 gap-3">
+      <StatCard label="Check-in streak" value="0 days" sub="Start today" />
+      <StatCard label="Peer match" value="Pending" sub="Not matched yet" />
+      <StatCard
+        label="Languages"
+        value={String(profile?.languages?.length ?? 0)}
+        sub="On your profile"
+      />
     </div>
   )
 }

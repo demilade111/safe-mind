@@ -2,10 +2,15 @@ import { z } from "zod";
 
 export const createProfileSchema = z.object({
   fullName: z.string().min(1, "Full name is required"),
-  nationality: z.string().min(1, "Nationality is required"),
+  displayName: z.string().optional(),
+  homeCountry: z.string().min(1, "Home country is required"),
+  hostUniversity: z.string().optional(),
+  programType: z.enum(["undergraduate", "postgraduate", "phd"]).optional(),
+  arrivalYear: z.number().int().min(2000).max(2035).optional(),
+  isAvailableAsMentor: z.boolean().optional(),
   languages: z.array(z.string()).min(1, "At least one language is required"),
   bio: z.string().optional(),
-  university: z.string().optional(),
+  interests: z.array(z.string()).optional(),
   specialties: z.array(z.string()).optional(),
   yearsOfExperience: z.number().int().positive().optional(),
 });

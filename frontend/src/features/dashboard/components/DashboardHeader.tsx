@@ -1,61 +1,49 @@
-import { GlobeIcon, LocationIcon } from '../../home/components/icons'
 import useAuthStore from '../../auth/store/authStore'
 
 function getGreeting() {
-  const hour = new Date().getHours()
-  if (hour < 12) return 'Good morning'
-  if (hour < 17) return 'Good afternoon'
+  const h = new Date().getHours()
+  if (h < 12) return 'Good morning'
+  if (h < 17) return 'Good afternoon'
   return 'Good evening'
 }
 
 function DashboardHeader() {
-  const profile = useAuthStore((state) => state.profile)
-  const user = useAuthStore((state) => state.user)
+  const profile = useAuthStore((s) => s.profile)
+  const user = useAuthStore((s) => s.user)
 
-  const displayName = profile?.displayName || user?.email?.split('@')[0] || 'there'
-  const roleLabel =
+  const name = profile?.fullName?.split(' ')[0] || user?.email?.split('@')[0] || 'there'
+  const subtitle =
     user?.role === 'peer_mentor'
-      ? 'Peer mentor'
+      ? 'Students from your background are looking for someone who gets it.'
       : user?.role === 'counselor'
-        ? 'Counselor'
-        : 'Student'
+        ? 'Review sessions, respond to referrals, and support students.'
+        : 'Connect with a peer mentor, check in, and take care of yourself.'
 
   return (
-    <section className="hero-glow rounded-[2rem] border border-primary/10 p-6 sm:p-8">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="section-label">Your space</p>
-          <h1 className="mt-4 text-3xl text-ink sm:text-4xl">
-            {getGreeting()}, {displayName}
-          </h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-ink-muted">
-            {user?.role === 'peer_mentor'
-              ? 'Students from your background are looking for someone who understands the journey abroad.'
-              : user?.role === 'counselor'
-                ? 'Review sessions, respond to referrals, and support students who need professional care.'
-                : 'Take a moment to check in, connect with your peer mentor, and stay on top of your wellbeing.'}
-          </p>
-        </div>
+    <div>
+      <h1 className="text-2xl font-bold text-ink sm:text-3xl">
+        {getGreeting()}, {name} 👋
+      </h1>
+      <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>
 
-        <div className="flex flex-wrap gap-3">
-          <span className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-white/80 px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-primary-dark">
-            {roleLabel}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {profile?.homeCountry && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/15 bg-white px-3 py-1 text-xs font-semibold text-ink">
+            🌍 {profile.homeCountry}
           </span>
-          {profile?.homeCountry && (
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/10 bg-white/70 px-4 py-2 text-sm font-semibold text-ink">
-              <GlobeIcon className="h-4 w-4 text-primary" />
-              {profile.homeCountry}
-            </span>
-          )}
-          {profile?.hostUniversity && (
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/10 bg-white/70 px-4 py-2 text-sm font-semibold text-ink">
-              <LocationIcon className="h-4 w-4 text-primary" />
-              {profile.hostUniversity}
-            </span>
-          )}
-        </div>
+        )}
+        {profile?.hostUniversity && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/15 bg-white px-3 py-1 text-xs font-semibold text-ink">
+            🎓 {profile.hostUniversity}
+          </span>
+        )}
+        {profile?.programType && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/15 bg-white px-3 py-1 text-xs font-semibold text-ink capitalize">
+            {profile.programType}
+          </span>
+        )}
       </div>
-    </section>
+    </div>
   )
 }
 

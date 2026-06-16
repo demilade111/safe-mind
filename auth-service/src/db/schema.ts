@@ -1,6 +1,6 @@
 import { pgTable, pgEnum, uuid, varchar, timestamp } from "drizzle-orm/pg-core";
 
-export const roleEnum = pgEnum("role", ["student", "counselor"]);
+export const roleEnum = pgEnum("role", ["student", "peer_mentor", "counselor", "admin"]);
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -13,3 +13,4 @@ export const users = pgTable("users", {
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
+export type Role = User["role"];

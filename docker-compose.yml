@@ -1,4 +1,14 @@
 services:
+  redis:
+    image: redis:7-alpine
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   postgres:
     image: postgres:16-alpine
     environment:
@@ -24,10 +34,21 @@ services:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    develop:
+      watch:
+        - action: sync+exec
+          path: ./caddy/Caddyfile
+          target: /etc/caddy/Caddyfile
+          exec:
+            command: caddy reload --config /etc/caddy/Caddyfile
     depends_on:
       - auth-service
       - user-service
       - booking-service
+      - matching-service
+      - wellness-service
+      - community-service
+      - moderation-service
 
   auth-service:
     build:
@@ -37,6 +58,7 @@ services:
       PORT: 3001
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
       - "${AUTH_SERVICE_PORT}:3001"
     volumes:
@@ -44,6 +66,31 @@ services:
       - ./auth-service/drizzle:/app/auth-service/drizzle
       - ./shared/verifyToken/src:/app/shared/verifyToken/src
       - ./shared/db/src:/app/shared/db/src
+      - ./shared/logger/src:/app/shared/logger/src
+      - ./shared/cors/src:/app/shared/cors/src
+    develop:
+      watch:
+        - action: sync
+          path: ./auth-service/src
+          target: /app/auth-service/src
+          ignore:
+            - node_modules/
+        - action: sync
+          path: ./auth-service/drizzle
+          target: /app/auth-service/drizzle
+        - action: sync
+          path: ./shared/verifyToken/src
+          target: /app/shared/verifyToken/src
+        - action: sync
+          path: ./shared/db/src
+          target: /app/shared/db/src
+        - action: sync
+          path: ./shared/logger/src
+          target: /app/shared/logger/src
+        - action: rebuild
+          path: ./auth-service/package.json
+        - action: rebuild
+          path: ./auth-service/Dockerfile
     depends_on:
       postgres:
         condition: service_healthy
@@ -63,6 +110,7 @@ services:
       PORT: 3002
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
       - "${USER_SERVICE_PORT}:3002"
     volumes:
@@ -70,6 +118,31 @@ services:
       - ./user-service/drizzle:/app/user-service/drizzle
       - ./shared/verifyToken/src:/app/shared/verifyToken/src
       - ./shared/db/src:/app/shared/db/src
+      - ./shared/logger/src:/app/shared/logger/src
+      - ./shared/cors/src:/app/shared/cors/src
+    develop:
+      watch:
+        - action: sync
+          path: ./user-service/src
+          target: /app/user-service/src
+          ignore:
+            - node_modules/
+        - action: sync
+          path: ./user-service/drizzle
+          target: /app/user-service/drizzle
+        - action: sync
+          path: ./shared/verifyToken/src
+          target: /app/shared/verifyToken/src
+        - action: sync
+          path: ./shared/db/src
+          target: /app/shared/db/src
+        - action: sync
+          path: ./shared/logger/src
+          target: /app/shared/logger/src
+        - action: rebuild
+          path: ./user-service/package.json
+        - action: rebuild
+          path: ./user-service/Dockerfile
     depends_on:
       auth-service:
         condition: service_healthy
@@ -83,6 +156,7 @@ services:
       PORT: 3003
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
       - "3003:3003"
     volumes:
@@ -90,8 +164,227 @@ services:
       - ./booking-service/drizzle:/app/booking-service/drizzle
       - ./shared/verifyToken/src:/app/shared/verifyToken/src
       - ./shared/db/src:/app/shared/db/src
+      - ./shared/logger/src:/app/shared/logger/src
+      - ./shared/cors/src:/app/shared/cors/src
+    develop:
+      watch:
+        - action: sync
+          path: ./booking-service/src
+          target: /app/booking-service/src
+          ignore:
+            - node_modules/
+        - action: sync
+          path: ./booking-service/drizzle
+          target: /app/booking-service/drizzle
+        - action: sync
+          path: ./shared/verifyToken/src
+          target: /app/shared/verifyToken/src
+        - action: sync
+          path: ./shared/db/src
+          target: /app/shared/db/src
+        - action: sync
+          path: ./shared/logger/src
+          target: /app/shared/logger/src
+        - action: rebuild
+          path: ./booking-service/package.json
+        - action: rebuild
+          path: ./booking-service/Dockerfile
     depends_on:
       auth-service:
+        condition: service_healthy
+    restart: on-failure
+
+  matching-service:
+    build:
+      context: .
+      dockerfile: matching-service/Dockerfile
+    environment:
+      PORT: 3004
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "3004:3004"
+    volumes:
+      - ./matching-service/src:/app/matching-service/src
+      - ./matching-service/drizzle:/app/matching-service/drizzle
+      - ./shared/verifyToken/src:/app/shared/verifyToken/src
+      - ./shared/db/src:/app/shared/db/src
+      - ./shared/logger/src:/app/shared/logger/src
+      - ./shared/cors/src:/app/shared/cors/src
+    develop:
+      watch:
+        - action: sync
+          path: ./matching-service/src
+          target: /app/matching-service/src
+          ignore:
+            - node_modules/
+        - action: sync
+          path: ./matching-service/drizzle
+          target: /app/matching-service/drizzle
+        - action: sync
+          path: ./shared/verifyToken/src
+          target: /app/shared/verifyToken/src
+        - action: sync
+          path: ./shared/db/src
+          target: /app/shared/db/src
+        - action: sync
+          path: ./shared/logger/src
+          target: /app/shared/logger/src
+        - action: rebuild
+          path: ./matching-service/package.json
+        - action: rebuild
+          path: ./matching-service/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: on-failure
+
+  wellness-service:
+    build:
+      context: .
+      dockerfile: wellness-service/Dockerfile
+    environment:
+      PORT: 3006
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "3006:3006"
+    volumes:
+      - ./wellness-service/src:/app/wellness-service/src
+      - ./wellness-service/drizzle:/app/wellness-service/drizzle
+      - ./shared/verifyToken/src:/app/shared/verifyToken/src
+      - ./shared/db/src:/app/shared/db/src
+      - ./shared/logger/src:/app/shared/logger/src
+      - ./shared/cors/src:/app/shared/cors/src
+    develop:
+      watch:
+        - action: sync
+          path: ./wellness-service/src
+          target: /app/wellness-service/src
+          ignore:
+            - node_modules/
+        - action: sync
+          path: ./wellness-service/drizzle
+          target: /app/wellness-service/drizzle
+        - action: sync
+          path: ./shared/verifyToken/src
+          target: /app/shared/verifyToken/src
+        - action: sync
+          path: ./shared/db/src
+          target: /app/shared/db/src
+        - action: sync
+          path: ./shared/logger/src
+          target: /app/shared/logger/src
+        - action: rebuild
+          path: ./wellness-service/package.json
+        - action: rebuild
+          path: ./wellness-service/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: on-failure
+
+  community-service:
+    build:
+      context: .
+      dockerfile: community-service/Dockerfile
+    environment:
+      PORT: 3007
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379
+      MODERATION_URL: http://moderation-service:3008
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "3007:3007"
+    volumes:
+      - ./community-service/src:/app/community-service/src
+      - ./community-service/drizzle:/app/community-service/drizzle
+      - ./shared/verifyToken/src:/app/shared/verifyToken/src
+      - ./shared/db/src:/app/shared/db/src
+      - ./shared/logger/src:/app/shared/logger/src
+      - ./shared/cors/src:/app/shared/cors/src
+    develop:
+      watch:
+        - action: sync
+          path: ./community-service/src
+          target: /app/community-service/src
+          ignore:
+            - node_modules/
+        - action: sync
+          path: ./community-service/drizzle
+          target: /app/community-service/drizzle
+        - action: sync
+          path: ./shared/verifyToken/src
+          target: /app/shared/verifyToken/src
+        - action: sync
+          path: ./shared/db/src
+          target: /app/shared/db/src
+        - action: sync
+          path: ./shared/logger/src
+          target: /app/shared/logger/src
+        - action: rebuild
+          path: ./community-service/package.json
+        - action: rebuild
+          path: ./community-service/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      moderation-service:
+        condition: service_started
+    restart: on-failure
+
+  moderation-service:
+    build:
+      context: .
+      dockerfile: moderation-service/Dockerfile
+    environment:
+      PORT: 3008
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "3008:3008"
+    volumes:
+      - ./moderation-service/src:/app/moderation-service/src
+      - ./moderation-service/drizzle:/app/moderation-service/drizzle
+      - ./shared/verifyToken/src:/app/shared/verifyToken/src
+      - ./shared/db/src:/app/shared/db/src
+      - ./shared/logger/src:/app/shared/logger/src
+      - ./shared/cors/src:/app/shared/cors/src
+    develop:
+      watch:
+        - action: sync
+          path: ./moderation-service/src
+          target: /app/moderation-service/src
+          ignore:
+            - node_modules/
+        - action: sync
+          path: ./moderation-service/drizzle
+          target: /app/moderation-service/drizzle
+        - action: sync
+          path: ./shared/verifyToken/src
+          target: /app/shared/verifyToken/src
+        - action: sync
+          path: ./shared/db/src
+          target: /app/shared/db/src
+        - action: sync
+          path: ./shared/logger/src
+          target: /app/shared/logger/src
+        - action: rebuild
+          path: ./moderation-service/package.json
+        - action: rebuild
+          path: ./moderation-service/Dockerfile
+    depends_on:
+      postgres:
         condition: service_healthy
     restart: on-failure
 

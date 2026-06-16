@@ -1,8 +1,11 @@
 import { Request, Response } from "express";
 import { AuthRequest } from "@safe-mind/verify-token";
+import { createLogger } from "@safe-mind/logger";
 import { AppError } from "../errors/AppError";
 import { createProfileSchema, updateProfileSchema } from "../validators/profile.validator";
 import * as profileService from "../services/profile.service";
+
+const log = createLogger("user-service");
 
 export async function createProfile(req: Request, res: Response) {
   const result = createProfileSchema.safeParse(req.body);
@@ -21,7 +24,7 @@ export async function createProfile(req: Request, res: Response) {
     if (err instanceof AppError) {
       return res.status(err.statusCode).json({ error: err.message });
     }
-    console.error("[user-service] createProfile error:", err);
+    log.error("createProfile error:", err);
     return res.status(500).json({ error: "Internal server error" });
   }
 }
@@ -35,7 +38,7 @@ export async function getProfile(req: Request, res: Response) {
     if (err instanceof AppError) {
       return res.status(err.statusCode).json({ error: err.message });
     }
-    console.error("[user-service] getProfile error:", err);
+    log.error("getProfile error:", err);
     return res.status(500).json({ error: "Internal server error" });
   }
 }
@@ -48,7 +51,7 @@ export async function getProfileById(req: Request, res: Response) {
     if (err instanceof AppError) {
       return res.status(err.statusCode).json({ error: err.message });
     }
-    console.error("[user-service] getProfileById error:", err);
+    log.error("getProfileById error:", err);
     return res.status(500).json({ error: "Internal server error" });
   }
 }
@@ -70,7 +73,7 @@ export async function updateProfile(req: Request, res: Response) {
     if (err instanceof AppError) {
       return res.status(err.statusCode).json({ error: err.message });
     }
-    console.error("[user-service] updateProfile error:", err);
+    log.error("updateProfile error:", err);
     return res.status(500).json({ error: "Internal server error" });
   }
 }
@@ -80,7 +83,7 @@ export async function getCounselors(_req: Request, res: Response) {
     const counselors = await profileService.getCounselors();
     return res.status(200).json(counselors);
   } catch (err) {
-    console.error("[user-service] getCounselors error:", err);
+    log.error("getCounselors error:", err);
     return res.status(500).json({ error: "Internal server error" });
   }
 }
@@ -94,7 +97,7 @@ export async function deleteProfile(req: Request, res: Response) {
     if (err instanceof AppError) {
       return res.status(err.statusCode).json({ error: err.message });
     }
-    console.error("[user-service] deleteProfile error:", err);
+    log.error("deleteProfile error:", err);
     return res.status(500).json({ error: "Internal server error" });
   }
 }

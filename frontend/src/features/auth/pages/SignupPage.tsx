@@ -122,7 +122,7 @@ function SignupPage() {
 
           {isError && (
             <p className="text-sm text-red-500">
-              {(error as any)?.response?.data?.error || 'Something went wrong. Please try again.'}
+              {(error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Something went wrong. Please try again.'}
             </p>
           )}
 

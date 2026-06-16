@@ -1,0 +1,10 @@
+{
+  "typescript.tsdk": "frontend/node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "eslint.workingDirectories": [
+    "frontend",
+    "auth-service",
+    "user-service",
+    "booking-service"
+  ]
+}

@@ -1,78 +1,209 @@
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { LogoMark } from '../../home/components/LogoMark'
-import { ShieldIcon } from '../../home/components/icons'
+import { ChatIcon, StudentIcon, ShieldIcon } from '../../home/components/icons'
 import useAuthStore from '../../auth/store/authStore'
+import { useSidebar } from '../../../shared/hooks/useSidebar'
 
 function getInitials(name: string) {
-  return name
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
+  return name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()
 }
 
+function HomeIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M3 12L12 3l9 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M5 10v9a1 1 0 0 0 1 1h4v-5h4v5h4a1 1 0 0 0 1-1v-9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function ProfileIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="7" r="4" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function MatchesIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function CommunityIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function ChevronIcon({ collapsed }: { collapsed: boolean }) {
+  return (
+    <svg
+      className={`h-4 w-4 transition-transform duration-200 ${collapsed ? 'rotate-180' : ''}`}
+      viewBox="0 0 24 24" fill="none" aria-hidden="true"
+    >
+      <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+const navItems = [
+  { label: 'Home', href: '/dashboard', Icon: HomeIcon },
+  { label: 'Mentors', href: '/mentors', Icon: StudentIcon },
+  { label: 'My Matches', href: '/matches', Icon: MatchesIcon },
+  { label: 'Community', href: '/community', Icon: CommunityIcon },
+  { label: 'Messages', href: '/chat/room', Icon: ChatIcon },
+  { label: 'Profile', href: '/profile-setup', Icon: ProfileIcon },
+]
+
 function DashboardNav() {
+  const location = useLocation()
   const navigate = useNavigate()
-  const user = useAuthStore((state) => state.user)
-  const profile = useAuthStore((state) => state.profile)
-  const clearAuth = useAuthStore((state) => state.clearAuth)
+  const { collapsed, toggle } = useSidebar()
+  const user = useAuthStore((s) => s.user)
+  const profile = useAuthStore((s) => s.profile)
+  const clearAuth = useAuthStore((s) => s.clearAuth)
 
-  const displayName = profile?.displayName || user?.email?.split('@')[0] || 'Member'
-  const initials = profile?.displayName ? getInitials(profile.displayName) : displayName.slice(0, 2).toUpperCase()
+  const displayName = profile?.fullName || user?.email?.split('@')[0] || 'Member'
+  const role = user?.role === 'peer_mentor' ? 'Peer mentor' : user?.role === 'counselor' ? 'Counselor' : 'Student'
 
-  const handleLogout = () => {
-    clearAuth()
-    navigate('/login')
-  }
+  const handleLogout = () => { clearAuth(); navigate('/login') }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-primary/10 bg-white/90 backdrop-blur-xl">
-      <div className="section-shell flex h-[4.5rem] items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <LogoMark className="h-9 w-9" />
-          <div>
-            <span className="font-display text-xl font-bold leading-none text-primary-dark">Safe Mind</span>
-            <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-[0.18em] text-ink-muted">
-              Dashboard
-            </span>
+    <>
+      {/* ── Mobile top bar ── */}
+      <header className="sticky top-0 z-50 flex h-14 items-center justify-between border-b border-primary/10 bg-white/95 px-4 backdrop-blur-xl lg:hidden">
+        <Link to="/dashboard" className="flex items-center gap-2">
+          <LogoMark className="h-7 w-7" />
+          <span className="font-display text-base font-bold text-primary-dark">Safe Mind</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
+            {getInitials(displayName)}
           </div>
+          <button type="button" onClick={handleLogout} className="text-xs font-bold text-ink-muted">
+            Out
+          </button>
+        </div>
+      </header>
+
+      {/* ── Desktop sidebar ── */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-primary/10 bg-white transition-all duration-200 lg:flex ${
+          collapsed ? 'w-[64px]' : 'w-[220px]'
+        }`}
+      >
+        {/* Header + toggle */}
+        <div className={`flex h-16 shrink-0 items-center border-b border-primary/10 ${collapsed ? 'justify-center px-0' : 'justify-between px-4'}`}>
+          {!collapsed && (
+            <div className="flex items-center gap-2.5">
+              <LogoMark className="h-8 w-8 shrink-0" />
+              <div>
+                <p className="font-display text-base font-bold leading-none text-primary-dark">Safe Mind</p>
+                <p className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-ink-muted">Dashboard</p>
+              </div>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={toggle}
+            className={`flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface hover:text-primary ${collapsed ? '' : ''}`}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            <ChevronIcon collapsed={collapsed} />
+          </button>
         </div>
 
-        <nav className="hidden items-center gap-6 md:flex" aria-label="Dashboard navigation">
-          <span className="text-sm font-bold text-primary">Home</span>
-          <button type="button" className="nav-link">
-            Chats
-          </button>
-          <button type="button" className="nav-link">
-            Profile
-          </button>
+        {/* Nav links */}
+        <nav className="flex-1 overflow-y-auto py-4">
+          <ul className={`space-y-0.5 ${collapsed ? 'px-2' : 'px-3'}`}>
+            {navItems.map(({ label, href, Icon }) => {
+              const active = location.pathname === href
+              return (
+                <li key={label}>
+                  <Link
+                    to={href}
+                    title={collapsed ? label : undefined}
+                    className={`flex items-center rounded-xl transition ${
+                      collapsed ? 'justify-center px-0 py-3' : 'gap-3 px-3 py-2.5'
+                    } ${
+                      active
+                        ? 'bg-primary-light text-primary'
+                        : 'text-ink-muted hover:bg-surface hover:text-ink'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {!collapsed && <span className="text-sm font-semibold">{label}</span>}
+                    {!collapsed && active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary" />}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+
+          <div className={`mt-4 border-t border-primary/10 pt-4 ${collapsed ? 'px-2' : 'px-3'}`}>
+            {!collapsed && (
+              <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-ink-muted">Support</p>
+            )}
+            <button
+              type="button"
+              title={collapsed ? 'Crisis support' : undefined}
+              className={`flex w-full items-center rounded-xl text-red-600 transition hover:bg-red-50 ${
+                collapsed ? 'justify-center px-0 py-3' : 'gap-3 px-3 py-2.5'
+              }`}
+            >
+              <ShieldIcon className="h-4 w-4 shrink-0" />
+              {!collapsed && <span className="text-sm font-semibold">Crisis support</span>}
+            </button>
+          </div>
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            className="hidden items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-2 text-sm font-bold text-red-700 transition hover:bg-red-100 sm:inline-flex"
-          >
-            <ShieldIcon className="h-4 w-4" />
-            Crisis support
-          </button>
-
-          <div className="hidden items-center gap-3 rounded-full border border-primary/10 bg-surface pl-1 pr-3 py-1 sm:flex">
-            <div className="avatar bg-primary">{initials}</div>
-            <span className="max-w-[8rem] truncate text-sm font-semibold text-ink">{displayName}</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="rounded-full px-3 py-2 text-sm font-bold text-ink-muted transition hover:text-primary"
-          >
-            Log out
-          </button>
+        {/* User footer */}
+        <div className={`shrink-0 border-t border-primary/10 p-3`}>
+          {collapsed ? (
+            <div className="flex flex-col items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
+                {getInitials(displayName)}
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Log out"
+                className="text-[10px] font-bold text-ink-muted transition hover:text-red-500"
+              >
+                Out
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3 rounded-xl bg-surface px-3 py-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
+                {getInitials(displayName)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-bold text-ink">{displayName}</p>
+                <p className="text-[10px] text-ink-muted">{role}</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="shrink-0 text-[10px] font-bold text-ink-muted transition hover:text-red-500"
+              >
+                Out
+              </button>
+            </div>
+          )}
         </div>
-      </div>
-    </header>
+      </aside>
+    </>
   )
 }
 

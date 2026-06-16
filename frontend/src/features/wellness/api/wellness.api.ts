@@ -1,0 +1,30 @@
+import api from '../../../shared/lib/axios'
+
+export type Checkin = {
+  id: string
+  userId: string
+  moodScore: number
+  note: string | null
+  checkedInAt: string
+}
+
+export type CrisisLine = {
+  name: string
+  number: string
+  url?: string
+}
+
+export async function submitCheckin(moodScore: number, note?: string): Promise<Checkin> {
+  const res = await api.post<Checkin>('/api/wellness/checkin', { moodScore, note })
+  return res.data
+}
+
+export async function getHistory(): Promise<Checkin[]> {
+  const res = await api.get<Checkin[]>('/api/wellness/history')
+  return res.data
+}
+
+export async function getCrisisLine(country: string): Promise<CrisisLine> {
+  const res = await api.get<CrisisLine>('/api/wellness/crisis-lines', { params: { country } })
+  return res.data
+}
