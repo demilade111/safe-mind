@@ -1,0 +1,20 @@
+{
+  "version": "6",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1749254400000,
+      "tag": "0000_community",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1749254500000,
+      "tag": "0001_moderation_columns",
+      "breakpoints": true
+    }
+  ]
+}

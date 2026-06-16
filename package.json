@@ -7,6 +7,10 @@
     "auth-service",
     "user-service",
     "booking-service",
+    "matching-service",
+    "wellness-service",
+    "community-service",
+    "moderation-service",
     "shared/*",
     "frontend"
   ],
@@ -14,7 +18,8 @@
     "dev": "docker compose up --build",
     "down": "docker compose down",
     "build": "npm run build --workspaces --if-present",
-    "test": "npm test --workspaces --if-present"
+    "test": "npm test --workspaces --if-present",
+    "seed": "ts-node --project scripts/tsconfig.json scripts/seed.ts"
   },
   "engines": {
     "node": ">=20"

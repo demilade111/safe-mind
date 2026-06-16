@@ -2,142 +2,243 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { LogoMark } from '../../home/components/LogoMark'
-import { BookIcon, ResearchIcon, StudentIcon } from '../../home/components/icons'
 import { createProfile } from '../api/auth.api'
 import useAuthStore from '../store/authStore'
 
-const programs = [
-  { value: 'undergraduate', Icon: StudentIcon, title: 'Undergraduate' },
-  { value: 'postgraduate', Icon: BookIcon, title: 'Postgraduate' },
-  { value: 'phd', Icon: ResearchIcon, title: 'PhD / Doctoral' },
+const COUNTRIES = [
+  'Nigeria', 'India', 'China', 'Pakistan', 'Bangladesh', 'Ghana', 'Kenya',
+  'Brazil', 'Mexico', 'Colombia', 'South Korea', 'Japan', 'Indonesia',
+  'UK', 'Canada', 'Australia', 'Germany', 'France', 'Other',
 ]
 
-const languageOptions = [
-  'English', 'French', 'Spanish', 'Arabic',
-  'Hindi', 'Mandarin', 'Yoruba', 'Portuguese', 'Other',
+const ARRIVAL_YEARS = ['2019', '2020', '2021', '2022', '2023', '2024', '2025']
+
+const LANGUAGES = [
+  'English', 'French', 'Spanish', 'Arabic', 'Hindi', 'Mandarin',
+  'Yoruba', 'Portuguese', 'Igbo', 'Hausa', 'Bengali', 'Swahili',
+  'Korean', 'Japanese', 'German', 'Other',
 ]
+
+const INTEREST_CATEGORIES = [
+  {
+    label: 'Studying',
+    items: ['Computer Science', 'Business', 'Psychology', 'Engineering', 'Medicine', 'Law', 'Arts', 'Education', 'Economics'],
+  },
+  {
+    label: 'Outside class',
+    items: ['Music', 'Cooking', 'Sports', 'Gaming', 'Photography', 'Dancing', 'Fitness', 'Reading', 'Travel'],
+  },
+  {
+    label: 'How I feel abroad',
+    items: ['Excited', 'Homesick', 'Adventurous', 'Grateful', 'Still adjusting', 'Determined', 'Making it work'],
+  },
+]
+
+const PROMPTS = [
+  'The hardest part of moving abroad was...',
+  'One thing I wish I knew before arriving...',
+  'Back home, I was known for...',
+  'My biggest cultural shock was...',
+  'The first thing I do when I feel homesick...',
+  'Ask me about...',
+  'I am still figuring out...',
+  'The best advice I can give a new international student...',
+  'What keeps me going on hard days...',
+]
+
+function ProgressBar({ step, total }: { step: number; total: number }) {
+  return (
+    <div className="flex items-center gap-2">
+      {Array.from({ length: total }).map((_, i) => (
+        <div
+          key={i}
+          className={`h-1 flex-1 rounded-full transition-all duration-300 ${
+            i < step ? 'bg-primary' : 'bg-stone-200'
+          }`}
+        />
+      ))}
+    </div>
+  )
+}
+
+function PillToggle({
+  label,
+  selected,
+  onClick,
+}: {
+  label: string
+  selected: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-full border px-3 py-1.5 text-sm font-semibold transition ${
+        selected
+          ? 'border-primary bg-primary text-white'
+          : 'border-stone-200 bg-white text-ink-muted hover:border-primary/40 hover:text-primary'
+      }`}
+    >
+      {label}
+    </button>
+  )
+}
+
+type FormState = {
+  fullName: string
+  displayName: string
+  homeCountry: string
+  hostUniversity: string
+  arrivalYear: string
+  programType: string
+  languages: string[]
+  interests: string[]
+  prompts: { question: string; answer: string }[]
+  bio: string
+  isAvailableAsMentor: boolean
+}
 
 function ProfileSetupPage() {
   const navigate = useNavigate()
-  const user = useAuthStore((state) => state.user)
-  const isPeerMentor = user?.role === 'peer_mentor'
+  const user = useAuthStore((s) => s.user)
+  const setProfile = useAuthStore((s) => s.setProfile)
+  const isMentor = user?.role === 'peer_mentor'
+  const totalSteps = isMentor ? 4 : 3
 
-  const [form, setForm] = useState({
+  const [step, setStep] = useState(1)
+  const [form, setForm] = useState<FormState>({
     fullName: '',
     displayName: '',
     homeCountry: '',
     hostUniversity: '',
     arrivalYear: '',
+    programType: 'undergraduate',
+    languages: [],
+    interests: [],
+    prompts: [{ question: '', answer: '' }, { question: '', answer: '' }],
     bio: '',
+    isAvailableAsMentor: true,
   })
-  const [selectedProgram, setSelectedProgram] = useState('undergraduate')
-  const [selectedLanguages, setSelectedLanguages] = useState<string[]>([])
-  const [isAvailableAsMentor, setIsAvailableAsMentor] = useState(true)
 
-  const updateField = (field: string, value: string) => {
-    setForm((prev) => ({ ...prev, [field]: value }))
+  const set = (field: keyof FormState, value: unknown) =>
+    setForm((p) => ({ ...p, [field]: value }))
+
+  const toggleList = (field: 'languages' | 'interests', item: string) =>
+    set(field, (form[field] as string[]).includes(item)
+      ? (form[field] as string[]).filter((x) => x !== item)
+      : [...(form[field] as string[]), item])
+
+  const updatePrompt = (i: number, key: 'question' | 'answer', val: string) => {
+    const updated = [...form.prompts]
+    updated[i] = { ...updated[i], [key]: val }
+    set('prompts', updated)
   }
 
-  const toggleLanguage = (language: string) => {
-    setSelectedLanguages((prev) =>
-      prev.includes(language)
-        ? prev.filter((item) => item !== language)
-        : [...prev, language]
-    )
-  }
+  const { mutate, isPending, isError, error } = useMutation({
+    mutationFn: () => {
+      const promptBio = form.prompts
+        .filter((p) => p.question && p.answer)
+        .map((p) => `${p.question}\n${p.answer}`)
+        .join('\n\n')
 
-  const { mutate, isPending, isError } = useMutation({
-    mutationFn: () => createProfile({
-      fullName: form.fullName,
-      displayName: form.displayName,
-      homeCountry: form.homeCountry,
-      hostUniversity: form.hostUniversity,
-      programType: selectedProgram,
-      arrivalYear: parseInt(form.arrivalYear),
-      languages: selectedLanguages,
-      isAvailableAsMentor,
-      bio: form.bio,
-    }),
-    onSuccess: () => {
+      return createProfile({
+        fullName: form.fullName,
+        displayName: form.displayName || undefined,
+        homeCountry: form.homeCountry,
+        hostUniversity: form.hostUniversity || undefined,
+        programType: form.programType,
+        arrivalYear: form.arrivalYear ? Number(form.arrivalYear) : undefined,
+        languages: form.languages,
+        isAvailableAsMentor: form.isAvailableAsMentor,
+        bio: promptBio || form.bio || undefined,
+        interests: form.interests.length ? form.interests : undefined,
+      })
+    },
+    onSuccess: (profile) => {
+      setProfile({
+        fullName: profile.fullName,
+        displayName: profile.displayName ?? '',
+        homeCountry: profile.homeCountry,
+        hostUniversity: profile.hostUniversity ?? '',
+        programType: profile.programType ?? form.programType,
+        arrivalYear: profile.arrivalYear ?? 0,
+        languages: profile.languages,
+      })
       navigate('/dashboard')
     },
   })
 
+  const stepErrors: Record<number, string | null> = {
+    1: !form.fullName.trim() || !form.homeCountry ? 'Full name and home country are required.' : null,
+    2: form.languages.length === 0 ? 'Pick at least one language.' : null,
+    3: null,
+    4: null,
+  }
+
+  const canContinue = !stepErrors[step]
+
+  const details = (error as unknown as { response?: { data?: { details?: Record<string, string[]> } } })
+    ?.response?.data?.details
+  const apiErrorMessage = details
+    ? Object.values(details).flat().join(' ')
+    : isError ? 'Something went wrong.' : null
+
   return (
-    <main className="min-h-screen bg-surface px-5 py-10 sm:py-14">
-      <div className="mx-auto w-full max-w-3xl">
-        <div className="flex justify-center">
-          <div className="flex items-center gap-3">
-            <LogoMark className="h-10 w-10" />
-            <span className="font-display text-2xl font-bold text-primary">SafeMind</span>
-          </div>
+    <main className="min-h-screen bg-surface px-4 py-10 sm:py-14">
+      <div className="mx-auto w-full max-w-lg">
+        <div className="flex items-center justify-center gap-2.5">
+          <LogoMark className="h-9 w-9" />
+          <span className="font-display text-2xl font-bold text-primary">SafeMind</span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="mt-8 inline-flex items-center gap-2 text-sm font-bold text-primary transition hover:text-primary-dark"
-        >
-          <span aria-hidden="true">←</span>
-          Back to account setup
-        </button>
+        <div className="mt-8 rounded-3xl border border-primary/10 bg-white p-6 shadow-[0_24px_80px_-40px_rgba(19,72,50,0.35)] sm:p-8">
+          <ProgressBar step={step} total={totalSteps} />
 
-        <section className="mt-4 rounded-[2rem] border border-primary/10 bg-white p-7 shadow-[0_28px_80px_-48px_rgba(19,72,50,0.4)] sm:p-10">
-          <form
-            className="space-y-9"
-            onSubmit={(e) => { e.preventDefault(); mutate() }}
-          >
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Step 2 of 2</p>
-              <h1 className="mt-3 text-3xl text-ink">Complete your profile</h1>
-              <p className="mt-3 text-sm leading-6 text-ink-muted">
-                Tell us about yourself so we can find the right peer mentor for you.
-              </p>
-            </div>
+          <p className="mt-4 text-xs font-bold uppercase tracking-widest text-ink-muted">
+            Step {step} of {totalSteps}
+          </p>
 
-            <div>
-              <h2 className="text-lg font-semibold text-ink">Personal details</h2>
-              <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                <label className="block">
-                  <span className="text-sm font-semibold text-ink">Full name</span>
-                  <input
-                    type="text"
-                    value={form.fullName}
-                    onChange={(e) => updateField('fullName', e.target.value)}
-                    placeholder="Your legal name"
-                    className="mt-2 w-full rounded-xl border border-stone-200 bg-surface px-4 py-3.5 text-sm text-ink outline-none transition placeholder:text-stone-400 focus:border-primary focus:ring-4 focus:ring-primary/10"
-                  />
-                </label>
+          {/* ── Step 1: Basics ── */}
+          {step === 1 && (
+            <div className="mt-3 space-y-5">
+              <div>
+                <h1 className="text-2xl font-bold text-ink">Let's set up your profile</h1>
+                <p className="mt-1 text-sm text-ink-muted">Start with the basics.</p>
+              </div>
 
-                <label className="block">
-                  <span className="text-sm font-semibold text-ink">Display name</span>
-                  <input
-                    type="text"
-                    value={form.displayName}
-                    onChange={(e) => updateField('displayName', e.target.value)}
-                    placeholder="How should we address you?"
-                    className="mt-2 w-full rounded-xl border border-stone-200 bg-surface px-4 py-3.5 text-sm text-ink outline-none transition placeholder:text-stone-400 focus:border-primary focus:ring-4 focus:ring-primary/10"
-                  />
-                  <span className="mt-2 block text-xs leading-5 text-ink-muted">
-                    This is the name other users will see in chat — you can use a nickname
-                  </span>
-                </label>
+              <label className="block">
+                <span className="text-sm font-semibold text-ink">Full name</span>
+                <input
+                  type="text"
+                  value={form.fullName}
+                  onChange={(e) => set('fullName', e.target.value)}
+                  placeholder="Jide Adeyemi"
+                  className="mt-2 w-full rounded-xl border border-stone-200 bg-surface px-4 py-3 text-sm text-ink outline-none transition placeholder:text-stone-400 focus:border-primary focus:ring-4 focus:ring-primary/10"
+                />
+              </label>
 
+              <label className="block">
+                <span className="text-sm font-semibold text-ink">Display name</span>
+                <input
+                  type="text"
+                  value={form.displayName}
+                  onChange={(e) => set('displayName', e.target.value)}
+                  placeholder="Jide (how others see you in chat)"
+                  className="mt-2 w-full rounded-xl border border-stone-200 bg-surface px-4 py-3 text-sm text-ink outline-none transition placeholder:text-stone-400 focus:border-primary focus:ring-4 focus:ring-primary/10"
+                />
+              </label>
+
+              <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block">
                   <span className="text-sm font-semibold text-ink">Home country</span>
                   <select
                     value={form.homeCountry}
-                    onChange={(e) => updateField('homeCountry', e.target.value)}
-                    className="mt-2 w-full rounded-xl border border-stone-200 bg-surface px-4 py-3.5 text-sm text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
+                    onChange={(e) => set('homeCountry', e.target.value)}
+                    className="mt-2 w-full rounded-xl border border-stone-200 bg-surface px-4 py-3 text-sm text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
                   >
-                    <option value="" disabled>Select your home country</option>
-                    <option>Nigeria</option>
-                    <option>India</option>
-                    <option>China</option>
-                    <option>Pakistan</option>
-                    <option>UK</option>
-                    <option>Canada</option>
-                    <option>Other</option>
+                    <option value="" disabled>Select country</option>
+                    {COUNTRIES.map((c) => <option key={c}>{c}</option>)}
                   </select>
                 </label>
 
@@ -146,143 +247,213 @@ function ProfileSetupPage() {
                   <input
                     type="text"
                     value={form.hostUniversity}
-                    onChange={(e) => updateField('hostUniversity', e.target.value)}
-                    placeholder="University of Manchester"
-                    className="mt-2 w-full rounded-xl border border-stone-200 bg-surface px-4 py-3.5 text-sm text-ink outline-none transition placeholder:text-stone-400 focus:border-primary focus:ring-4 focus:ring-primary/10"
+                    onChange={(e) => set('hostUniversity', e.target.value)}
+                    placeholder="University of British Columbia"
+                    className="mt-2 w-full rounded-xl border border-stone-200 bg-surface px-4 py-3 text-sm text-ink outline-none transition placeholder:text-stone-400 focus:border-primary focus:ring-4 focus:ring-primary/10"
                   />
                 </label>
 
-                <label className="block sm:col-span-2">
-                  <span className="text-sm font-semibold text-ink">Arrival year</span>
+                <label className="block">
+                  <span className="text-sm font-semibold text-ink">Year you arrived</span>
                   <select
                     value={form.arrivalYear}
-                    onChange={(e) => updateField('arrivalYear', e.target.value)}
-                    className="mt-2 w-full rounded-xl border border-stone-200 bg-surface px-4 py-3.5 text-sm text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
+                    onChange={(e) => set('arrivalYear', e.target.value)}
+                    className="mt-2 w-full rounded-xl border border-stone-200 bg-surface px-4 py-3 text-sm text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
                   >
-                    <option value="" disabled>Select the year you arrived</option>
-                    <option>2020</option>
-                    <option>2021</option>
-                    <option>2022</option>
-                    <option>2023</option>
-                    <option>2024</option>
-                    <option>2025</option>
+                    <option value="" disabled>Select year</option>
+                    {ARRIVAL_YEARS.map((y) => <option key={y}>{y}</option>)}
                   </select>
                 </label>
-              </div>
-            </div>
 
-            <div className="border-t border-stone-200 pt-8">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Your background</p>
-              <h2 className="mt-3 text-2xl text-ink">Help us find the right support</h2>
-              <p className="mt-2 text-sm leading-6 text-ink-muted">
-                Choose the details that best describe your study experience.
-              </p>
-
-              <div className="mt-7 space-y-7">
-                <fieldset>
-                  <legend className="text-sm font-semibold text-ink">Program type</legend>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                    {programs.map(({ value, Icon, title }) => {
-                      const isSelected = selectedProgram === value
-                      return (
-                        <button
-                          key={value}
-                          type="button"
-                          aria-pressed={isSelected}
-                          onClick={() => setSelectedProgram(value)}
-                          className={`rounded-xl border p-4 text-left transition ${
-                            isSelected
-                              ? 'border-primary bg-primary-light ring-2 ring-primary/10'
-                              : 'border-stone-200 bg-surface hover:border-primary/40'
-                          }`}
-                        >
-                          <Icon className="h-6 w-6 text-primary" />
-                          <span className="mt-3 block text-sm font-bold text-ink">{title}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </fieldset>
-
-                <fieldset>
-                  <legend className="text-sm font-semibold text-ink">Languages spoken</legend>
-                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {languageOptions.map((language) => (
-                      <label
-                        key={language}
-                        className={`flex items-center gap-3 rounded-xl border px-3 py-3 text-sm text-ink transition ${
-                          selectedLanguages.includes(language)
-                            ? 'border-primary bg-primary-light'
-                            : 'border-stone-200 bg-surface'
+                <div>
+                  <p className="text-sm font-semibold text-ink">Program type</p>
+                  <div className="mt-2 flex gap-2">
+                    {(['undergraduate', 'postgraduate', 'phd'] as const).map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => set('programType', p)}
+                        className={`flex-1 rounded-xl border py-2.5 text-xs font-bold capitalize transition ${
+                          form.programType === p
+                            ? 'border-primary bg-primary-light text-primary'
+                            : 'border-stone-200 bg-surface text-ink-muted hover:border-primary/30'
                         }`}
                       >
-                        <input
-                          type="checkbox"
-                          checked={selectedLanguages.includes(language)}
-                          onChange={() => toggleLanguage(language)}
-                          className="h-4 w-4 rounded border-stone-300 accent-primary"
-                        />
-                        {language}
-                      </label>
+                        {p === 'phd' ? 'PhD' : p === 'undergraduate' ? 'Undergrad' : 'Postgrad'}
+                      </button>
                     ))}
                   </div>
-                </fieldset>
-
-                {isPeerMentor && (
-                  <div className="rounded-2xl border border-primary/15 bg-primary-light p-5 sm:p-6">
-                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
-                      Peer mentor details
-                    </p>
-                    <div className="mt-5 flex items-center justify-between gap-4">
-                      <div>
-                        <p className="text-sm font-bold text-primary-dark">Are you available to mentor?</p>
-                        <p className="mt-1 text-xs leading-5 text-primary-dark/70">
-                          Let students know you are open to new peer connections.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={isAvailableAsMentor}
-                        onClick={() => setIsAvailableAsMentor((prev) => !prev)}
-                        className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition ${
-                          isAvailableAsMentor ? 'justify-end bg-primary' : 'justify-start bg-stone-300'
-                        }`}
-                      >
-                        <span className="h-5 w-5 rounded-full bg-white shadow-sm" />
-                      </button>
-                    </div>
-
-                    <label className="mt-5 block">
-                      <span className="text-sm font-semibold text-primary-dark">Bio</span>
-                      <textarea
-                        rows={4}
-                        value={form.bio}
-                        onChange={(e) => updateField('bio', e.target.value)}
-                        placeholder="Tell students a bit about your experience studying abroad"
-                        className="mt-2 w-full resize-none rounded-xl border border-primary/15 bg-white px-4 py-3.5 text-sm text-ink outline-none transition placeholder:text-stone-400 focus:border-primary focus:ring-4 focus:ring-primary/10"
-                      />
-                    </label>
-                  </div>
-                )}
+                </div>
               </div>
             </div>
+          )}
 
-            {isError && (
-              <p className="text-sm text-red-500">
-                Something went wrong. Please check your details and try again.
-              </p>
+          {/* ── Step 2: Languages + Interests ── */}
+          {step === 2 && (
+            <div className="mt-3 space-y-6">
+              <div>
+                <h1 className="text-2xl font-bold text-ink">Your vibe</h1>
+                <p className="mt-1 text-sm text-ink-muted">
+                  Help your mentor (and future mentees) get to know you.
+                </p>
+              </div>
+
+              <div>
+                <p className="text-sm font-semibold text-ink">Languages you speak</p>
+                <p className="mt-0.5 text-xs text-ink-muted">Pick all that apply</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {LANGUAGES.map((l) => (
+                    <PillToggle
+                      key={l}
+                      label={l}
+                      selected={form.languages.includes(l)}
+                      onClick={() => toggleList('languages', l)}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {INTEREST_CATEGORIES.map((cat) => (
+                <div key={cat.label}>
+                  <p className="text-sm font-semibold text-ink">{cat.label}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {cat.items.map((item) => (
+                      <PillToggle
+                        key={item}
+                        label={item}
+                        selected={form.interests.includes(item)}
+                        onClick={() => toggleList('interests', item)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* ── Step 3: Prompts ── */}
+          {step === 3 && (
+            <div className="mt-3 space-y-6">
+              <div>
+                <h1 className="text-2xl font-bold text-ink">Your story</h1>
+                <p className="mt-1 text-sm text-ink-muted">
+                  Answer 1–2 prompts so your mentor really gets you.
+                </p>
+              </div>
+
+              {form.prompts.map((p, i) => (
+                <div key={i} className="rounded-2xl border border-primary/10 bg-surface p-4">
+                  <p className="text-xs font-bold uppercase tracking-widest text-ink-muted mb-2">
+                    Prompt {i + 1}
+                  </p>
+                  <select
+                    value={p.question}
+                    onChange={(e) => updatePrompt(i, 'question', e.target.value)}
+                    className="w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
+                  >
+                    <option value="" disabled>Choose a prompt...</option>
+                    {PROMPTS.filter(
+                      (q) => !form.prompts.some((op, oi) => oi !== i && op.question === q)
+                    ).map((q) => (
+                      <option key={q} value={q}>{q}</option>
+                    ))}
+                  </select>
+                  {p.question && (
+                    <textarea
+                      rows={3}
+                      value={p.answer}
+                      onChange={(e) => updatePrompt(i, 'answer', e.target.value)}
+                      placeholder="Your answer..."
+                      className="mt-3 w-full resize-none rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-ink outline-none transition placeholder:text-stone-400 focus:border-primary focus:ring-4 focus:ring-primary/10"
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* ── Step 4: Mentor availability (mentor only) ── */}
+          {step === 4 && isMentor && (
+            <div className="mt-3 space-y-5">
+              <div>
+                <h1 className="text-2xl font-bold text-ink">Mentor settings</h1>
+                <p className="mt-1 text-sm text-ink-muted">Let students know you're open to connect.</p>
+              </div>
+
+              <div className="flex items-center justify-between rounded-2xl border border-primary/15 bg-primary-light p-4">
+                <div>
+                  <p className="text-sm font-bold text-primary-dark">Available to mentor?</p>
+                  <p className="mt-0.5 text-xs text-primary-dark/70">
+                    Students will be able to request a match with you.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => set('isAvailableAsMentor', !form.isAvailableAsMentor)}
+                  className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition ${
+                    form.isAvailableAsMentor ? 'justify-end bg-primary' : 'justify-start bg-stone-300'
+                  }`}
+                >
+                  <span className="h-5 w-5 rounded-full bg-white shadow-sm" />
+                </button>
+              </div>
+
+              <label className="block">
+                <span className="text-sm font-semibold text-ink">Your bio</span>
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  Tell students about your experience abroad and what you can help with.
+                </p>
+                <textarea
+                  rows={5}
+                  value={form.bio}
+                  onChange={(e) => set('bio', e.target.value)}
+                  placeholder="I moved from Lagos for my MSc and remember how lonely the first winter felt..."
+                  className="mt-2 w-full resize-none rounded-xl border border-stone-200 bg-surface px-4 py-3 text-sm text-ink outline-none transition placeholder:text-stone-400 focus:border-primary focus:ring-4 focus:ring-primary/10"
+                />
+              </label>
+            </div>
+          )}
+
+          {(stepErrors[step] || apiErrorMessage) && (
+            <p className="mt-4 text-sm text-red-500">{stepErrors[step] || apiErrorMessage}</p>
+          )}
+
+          <div className="mt-6 flex gap-3">
+            {step > 1 && (
+              <button
+                type="button"
+                onClick={() => setStep((s) => s - 1)}
+                className="flex-1 rounded-xl border border-stone-200 py-3 text-sm font-bold text-ink-muted transition hover:bg-stone-50"
+              >
+                ← Back
+              </button>
             )}
 
-            <button
-              type="submit"
-              disabled={isPending}
-              className="w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-white shadow-[0_14px_30px_-16px_rgba(26,107,74,0.75)] transition hover:bg-primary-dark disabled:opacity-60"
-            >
-              {isPending ? 'Saving...' : 'Complete Profile'}
-            </button>
-          </form>
-        </section>
+            {step < totalSteps ? (
+              <button
+                type="button"
+                disabled={!canContinue}
+                onClick={() => setStep((s) => s + 1)}
+                className="flex-1 rounded-xl bg-primary py-3 text-sm font-bold text-white shadow-[0_8px_20px_-10px_rgba(26,107,74,0.7)] transition hover:bg-primary-dark disabled:opacity-50"
+              >
+                Continue →
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={isPending || !canContinue}
+                onClick={() => mutate()}
+                className="flex-1 rounded-xl bg-primary py-3 text-sm font-bold text-white shadow-[0_8px_20px_-10px_rgba(26,107,74,0.7)] transition hover:bg-primary-dark disabled:opacity-50"
+              >
+                {isPending ? 'Saving...' : 'Complete profile 🎉'}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <p className="mt-5 text-center text-xs text-ink-muted">
+          You can always update your profile later from settings.
+        </p>
       </div>
     </main>
   )

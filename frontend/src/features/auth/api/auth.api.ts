@@ -7,8 +7,6 @@ export async function login(email: string, password: string) {
 
 export async function signup(email: string, password: string, role: string) {
   const response = await api.post('/api/auth/signup', { email, password, role })
-  alert('signup')
-  console.log(response)
   return response.data
 }
 
@@ -20,37 +18,44 @@ export async function getMe() {
 export async function getProfile() {
   const response = await api.get('/api/users/profile')
   return {
-    fullName: response.data.full_name,
-    displayName: response.data.display_name,
-    homeCountry: response.data.home_country,
-    hostUniversity: response.data.host_university,
-    programType: response.data.program_type,
-    arrivalYear: response.data.arrival_year,
+    fullName: response.data.fullName,
+    displayName: response.data.displayName,
+    homeCountry: response.data.homeCountry,
+    hostUniversity: response.data.hostUniversity,
+    programType: response.data.programType,
+    arrivalYear: response.data.arrivalYear,
     languages: response.data.languages,
   }
 }
 
 export async function createProfile(data: {
   fullName: string
-  displayName: string
+  displayName?: string
   homeCountry: string
-  hostUniversity: string
-  programType: string
-  arrivalYear: number
+  hostUniversity?: string
+  programType?: string
+  arrivalYear?: number
   languages: string[]
   isAvailableAsMentor: boolean
   bio?: string
+  interests?: string[]
+  specialties?: string[]
 }) {
-  const response = await api.post('/api/users/profile', {
-    full_name: data.fullName,
-    display_name: data.displayName,
-    home_country: data.homeCountry,
-    host_university: data.hostUniversity,
-    program_type: data.programType,
-    arrival_year: data.arrivalYear,
+  const payload: Record<string, unknown> = {
+    fullName: data.fullName.trim(),
+    homeCountry: data.homeCountry.trim(),
     languages: data.languages,
-    is_available_as_mentor: data.isAvailableAsMentor,
-    bio: data.bio,
-  })
+    isAvailableAsMentor: data.isAvailableAsMentor,
+  }
+
+  if (data.displayName?.trim()) payload.displayName = data.displayName.trim()
+  if (data.hostUniversity?.trim()) payload.hostUniversity = data.hostUniversity.trim()
+  if (data.programType) payload.programType = data.programType
+  if (data.arrivalYear !== undefined && Number.isFinite(data.arrivalYear)) payload.arrivalYear = data.arrivalYear
+  if (data.bio?.trim()) payload.bio = data.bio.trim()
+  if (data.interests?.length) payload.interests = data.interests
+  if (data.specialties?.length) payload.specialties = data.specialties
+
+  const response = await api.post('/api/users/profile', payload)
   return response.data
 }

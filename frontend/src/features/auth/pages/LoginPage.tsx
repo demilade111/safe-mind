@@ -67,7 +67,7 @@ function LoginPage() {
 
           {isError && (
             <p className="text-sm text-red-500">
-              {(error as any)?.response?.data?.message || 'Invalid email or password'}
+              {(error as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Invalid email or password'}
             </p>
           )}
 

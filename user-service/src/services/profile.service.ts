@@ -6,7 +6,7 @@ import { CreateProfileInput, UpdateProfileInput } from "../validators/profile.va
 
 export async function createProfile(
   userId: string,
-  role: "student" | "counselor",
+  role: "student" | "peer_mentor" | "counselor" | "admin",
   data: CreateProfileInput
 ): Promise<typeof profiles.$inferSelect> {
   const [existing] = await db

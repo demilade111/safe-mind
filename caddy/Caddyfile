@@ -28,6 +28,26 @@
 		reverse_proxy booking-service:3003
 	}
 
+	handle /healthz/matching {
+		rewrite * /health
+		reverse_proxy matching-service:3004
+	}
+
+	handle /healthz/wellness {
+		rewrite * /health
+		reverse_proxy wellness-service:3006
+	}
+
+	handle /healthz/community {
+		rewrite * /health
+		reverse_proxy community-service:3007
+	}
+
+	handle /healthz/moderation {
+		rewrite * /health
+		reverse_proxy moderation-service:3008
+	}
+
 	handle /api/auth/* {
 		uri strip_prefix /api/auth
 		reverse_proxy auth-service:3001
@@ -41,6 +61,26 @@
 	handle /api/bookings/* {
 		uri strip_prefix /api/bookings
 		reverse_proxy booking-service:3003
+	}
+
+	handle /api/matching/* {
+		uri strip_prefix /api/matching
+		reverse_proxy matching-service:3004
+	}
+
+	handle /api/wellness/* {
+		uri strip_prefix /api/wellness
+		reverse_proxy wellness-service:3006
+	}
+
+	handle /api/community/* {
+		uri strip_prefix /api/community
+		reverse_proxy community-service:3007
+	}
+
+	handle /api/moderation/* {
+		uri strip_prefix /api/moderation
+		reverse_proxy moderation-service:3008
 	}
 
 	handle {

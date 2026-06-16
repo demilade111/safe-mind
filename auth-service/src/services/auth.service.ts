@@ -4,6 +4,7 @@ import { db } from "../db";
 import { users } from "../db/schema";
 import { AppError } from "../errors/AppError";
 import { SignupInput, LoginInput } from "../validators/auth.validator";
+import { Role } from "../db/schema";
 import { signToken } from "../lib/jwt";
 
 
@@ -49,7 +50,7 @@ export async function login({ email, password }: LoginInput) {
   return { user: { id: user.id, email: user.email, role: user.role }, token };
 }
 
-export async function getMe(userId: string): Promise<{ id: string; email: string; role: "student" | "counselor" }> {
+export async function getMe(userId: string): Promise<{ id: string; email: string; role: Role }> {
   const [user] = await db
     .select({ id: users.id, email: users.email, role: users.role })
     .from(users)

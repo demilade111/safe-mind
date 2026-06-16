@@ -3,8 +3,8 @@ import { z } from "zod";
 export const signupSchema = z.object({
   email: z.string().email("Invalid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
-  role: z.enum(["student", "counselor"], {
-    errorMap: () => ({ message: "Role must be student or counselor" }),
+  role: z.enum(["student", "peer_mentor", "counselor"], {
+    errorMap: () => ({ message: "Role must be student, peer_mentor, or counselor" }),
   }),
 });
 

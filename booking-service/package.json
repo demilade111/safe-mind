@@ -11,8 +11,10 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
+    "@safe-mind/cors": "*",
     "@safe-mind/verify-token": "*",
     "@safe-mind/db": "*",
+    "@safe-mind/logger": "*",
     "drizzle-orm": "^0.30.10",
     "express": "^4.19.2",
     "pg": "^8.11.5",

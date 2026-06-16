@@ -1,9 +1,12 @@
 import express from "express";
+import { createCorsMiddleware } from "@safe-mind/cors";
+import { createLogger } from "@safe-mind/logger";
 import { runMigrations } from "./db";
 import profileRouter from "./routes/profile";
 import { withRetry } from "@safe-mind/db";
 
 const SERVICE_NAME = "user-service";
+const log = createLogger(SERVICE_NAME);
 const PORT = Number(process.env.PORT) || 3002;
 
 async function start(): Promise<void> {
@@ -11,6 +14,7 @@ async function start(): Promise<void> {
 
   const app = express();
 
+  app.use(createCorsMiddleware());
   app.use(express.json());
 
   app.get("/health", (_req, res) => {
@@ -20,11 +24,11 @@ async function start(): Promise<void> {
   app.use(profileRouter);
 
   app.listen(PORT, () => {
-    console.log(`[${SERVICE_NAME}] listening on :${PORT}`);
+    log.info(`listening on :${PORT}`);
   });
 }
 
 start().catch((err) => {
-  console.error(`[${SERVICE_NAME}] failed to start:`, err);
+  log.error("failed to start:", err);
   process.exit(1);
 });
