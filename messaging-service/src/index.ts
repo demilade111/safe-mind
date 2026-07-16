@@ -2,11 +2,12 @@ import express from "express";
 import { createServer } from "http";
 import { Server, Socket } from "socket.io";
 import { verifyJwt, TokenPayload } from "@safe-mind/verify-token";
+import { createCorsMiddleware } from "@safe-mind/cors";
 import { createLogger } from "@safe-mind/logger";
 import { withRetry } from "@safe-mind/db";
-import { eq } from "drizzle-orm";
-import { db, runMigrations } from "./db";
-import { rooms, messages } from "./db/schema";
+import { runMigrations } from "./db";
+import messagingRouter from "./routes/messaging.routes";
+import * as messagingService from "./services/messaging.service";
 
 const SERVICE_NAME = "messaging-service";
 const log = createLogger(SERVICE_NAME);
@@ -18,15 +19,17 @@ async function start(): Promise<void> {
   await withRetry(() => runMigrations());
 
   const app = express();
+  app.use(createCorsMiddleware());
   app.use(express.json());
+
   app.get("/health", (_req, res) => res.json({ status: "ok", service: SERVICE_NAME }));
+  app.use(messagingRouter);
 
   const httpServer = createServer(app);
   const io = new Server(httpServer, {
     cors: { origin: process.env.CORS_ORIGINS?.split(",") ?? "*" },
   });
 
-  // 1. AUTH — runs once, when a socket first connects
   io.use((socket, next) => {
     const token = socket.handshake.auth?.token as string | undefined;
     if (!token) return next(new Error("no token"));
@@ -39,29 +42,24 @@ async function start(): Promise<void> {
     }
   });
 
-  // 2. CONNECTION — this socket is now authenticated
   io.on("connection", (socket) => {
     const userId = (socket as AuthedSocket).userId;
     log.info(`socket connected: ${userId}`);
 
-    // 3. JOIN — add this connection to a room (after checking membership)
     socket.on("join", async ({ roomId }: { roomId: string }) => {
-      const [room] = await db.select().from(rooms).where(eq(rooms.id, roomId)).limit(1);
-      if (!room) return socket.emit("error", "room not found");
-
+      const member = await messagingService.isMember(userId, roomId);
+      if (!member) return socket.emit("error", "not a member of this room");
       socket.join(roomId);
       log.info(`${userId} joined ${roomId}`);
     });
 
-    // 4. SEND — save to DB, then broadcast live to the room
     socket.on("message:send", async ({ roomId, content }: { roomId: string; content: string }) => {
       if (!content?.trim()) return;
 
-      const [message] = await db
-        .insert(messages)
-        .values({ roomId, senderId: userId, content })
-        .returning();
+      const member = await messagingService.isMember(userId, roomId);
+      if (!member) return socket.emit("error", "not a member of this room");
 
+      const message = await messagingService.saveMessage(roomId, userId, content.trim());
       io.to(roomId).emit("message:received", message);
     });
 

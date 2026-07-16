@@ -13,6 +13,7 @@
     "@safe-mind/verify-token": "*",
     "@safe-mind/db": "*",
     "@safe-mind/logger": "*",
+    "@safe-mind/events": "*",
     "drizzle-orm": "^0.30.10",
     "express": "^4.19.2",
     "ioredis": "^5.3.2",

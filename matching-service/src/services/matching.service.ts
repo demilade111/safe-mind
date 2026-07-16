@@ -2,6 +2,7 @@ import { eq, and, ne, inArray, desc } from "drizzle-orm";
 import { db } from "../db";
 import { profiles, matches, Profile } from "../db/schema";
 import * as cache from "./cache.service";
+import { publish } from "@safe-mind/events";
 import { AppError } from "../errors/AppError";
 
 const MATCH_TTL = 86400;
@@ -213,6 +214,14 @@ export async function respondToMatch(mentorId: string, matchId: string, action: 
     .returning();
 
   await cache.del(cacheKey(existing.studentId));
+
+  if (action === "accept") {
+    await publish("match.accepted", {
+      recipientId: existing.studentId,
+      matchId: existing.id,
+    });
+  }
+
   return updated;
 }
 

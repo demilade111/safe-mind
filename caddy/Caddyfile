@@ -48,6 +48,16 @@
 		reverse_proxy moderation-service:3008
 	}
 
+	handle /healthz/messaging {
+		rewrite * /health
+		reverse_proxy messaging-service:3005
+	}
+
+	handle /healthz/notification {
+		rewrite * /health
+		reverse_proxy notification-service:3009
+	}
+
 	handle /api/auth/* {
 		uri strip_prefix /api/auth
 		reverse_proxy auth-service:3001
@@ -76,6 +86,20 @@
 	handle /api/community/* {
 		uri strip_prefix /api/community
 		reverse_proxy community-service:3007
+	}
+
+	handle /api/messages/* {
+		uri strip_prefix /api/messages
+		reverse_proxy messaging-service:3005
+	}
+
+	handle /socket.io/* {
+		reverse_proxy messaging-service:3005
+	}
+
+	handle /api/notifications/* {
+		uri strip_prefix /api/notifications
+		reverse_proxy notification-service:3009
 	}
 
 	handle /api/moderation/* {

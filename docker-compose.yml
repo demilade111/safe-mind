@@ -46,9 +46,11 @@ services:
       - user-service
       - booking-service
       - matching-service
+      - messaging-service
       - wellness-service
       - community-service
       - moderation-service
+      - notification-service
 
   auth-service:
     build:
@@ -202,6 +204,7 @@ services:
       PORT: 3004
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://rabbitmq:5672
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
@@ -213,6 +216,7 @@ services:
       - ./shared/db/src:/app/shared/db/src
       - ./shared/logger/src:/app/shared/logger/src
       - ./shared/cors/src:/app/shared/cors/src
+      - ./shared/events/src:/app/shared/events/src
     develop:
       watch:
         - action: sync
@@ -232,6 +236,9 @@ services:
         - action: sync
           path: ./shared/logger/src
           target: /app/shared/logger/src
+        - action: sync
+          path: ./shared/events/src
+          target: /app/shared/events/src
         - action: rebuild
           path: ./matching-service/package.json
         - action: rebuild
@@ -240,6 +247,8 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     restart: on-failure
 
@@ -385,6 +394,96 @@ services:
           path: ./moderation-service/Dockerfile
     depends_on:
       postgres:
+        condition: service_healthy
+    restart: on-failure
+
+  messaging-service:
+    build:
+      context: .
+      dockerfile: messaging-service/Dockerfile
+    environment:
+      PORT: 3005
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "3005:3005"
+    volumes:
+      - ./messaging-service/src:/app/messaging-service/src
+      - ./messaging-service/drizzle:/app/messaging-service/drizzle
+      - ./shared/verifyToken/src:/app/shared/verifyToken/src
+      - ./shared/db/src:/app/shared/db/src
+      - ./shared/logger/src:/app/shared/logger/src
+      - ./shared/cors/src:/app/shared/cors/src
+    develop:
+      watch:
+        - action: sync
+          path: ./messaging-service/src
+          target: /app/messaging-service/src
+          ignore:
+            - node_modules/
+        - action: sync
+          path: ./shared/verifyToken/src
+          target: /app/shared/verifyToken/src
+        - action: rebuild
+          path: ./messaging-service/package.json
+        - action: rebuild
+          path: ./messaging-service/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: on-failure
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    expose:
+      - "5672"
+    ports:
+      - "15673:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    environment:
+      PORT: 3009
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      RABBITMQ_URL: amqp://rabbitmq:5672
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "3009:3009"
+    volumes:
+      - ./notification-service/src:/app/notification-service/src
+      - ./notification-service/drizzle:/app/notification-service/drizzle
+      - ./shared/verifyToken/src:/app/shared/verifyToken/src
+      - ./shared/db/src:/app/shared/db/src
+      - ./shared/logger/src:/app/shared/logger/src
+      - ./shared/cors/src:/app/shared/cors/src
+      - ./shared/events/src:/app/shared/events/src
+    develop:
+      watch:
+        - action: sync
+          path: ./notification-service/src
+          target: /app/notification-service/src
+          ignore:
+            - node_modules/
+        - action: sync
+          path: ./shared/events/src
+          target: /app/shared/events/src
+        - action: rebuild
+          path: ./notification-service/package.json
+        - action: rebuild
+          path: ./notification-service/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     restart: on-failure
 
