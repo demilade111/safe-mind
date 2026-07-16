@@ -1,12 +1,36 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { LogoMark } from '../../home/components/LogoMark'
-import { activeRoom, mockMessages, mockRooms } from '../data/mockChat'
 import { SendIcon } from '../../matching/components/MatchingUi'
-import { getAvatarColor } from '../../matching/components/avatar.utils'
+import { getAvatarColor, getInitials } from '../../matching/components/avatar.utils'
+import useAuthStore from '../../auth/store/authStore'
+import { useChatRoom, useRooms } from '../hooks/useMessaging'
+
+function formatTime(iso: string) {
+  return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+}
 
 function ChatPage() {
   const { roomId } = useParams()
-  const currentRoom = mockRooms.find((room) => room.id === roomId) ?? activeRoom
+  const userId = useAuthStore((state) => state.user?.id)
+  const { data: rooms } = useRooms()
+  const [draft, setDraft] = useState('')
+
+  const currentRoom = rooms?.find((room) => room.roomId === roomId) ?? rooms?.[0]
+  const { messages, sendMessage } = useChatRoom(currentRoom?.roomId)
+
+  function handleSend() {
+    sendMessage(draft)
+    setDraft('')
+  }
+
+  if (!currentRoom) {
+    return (
+      <main className="flex h-screen items-center justify-center bg-[#f9fafb] text-sm text-[#6b7280]">
+        No conversations yet.
+      </main>
+    )
+  }
 
   return (
     <main className="flex h-screen flex-col bg-[#f9fafb]">
@@ -26,28 +50,24 @@ function ChatPage() {
             <h1 className="text-xl font-bold tracking-tight text-[#1a1a1a]">Messages</h1>
           </div>
           <div className="flex-1 overflow-y-auto">
-            {mockRooms.map((room) => {
-              const isActive = room.id === currentRoom.id
+            {rooms?.map((room) => {
+              const isActive = room.roomId === currentRoom.roomId
 
               return (
                 <Link
-                  key={room.id}
-                  to={`/chat/${room.id}`}
+                  key={room.roomId}
+                  to={`/chat/${room.roomId}`}
                   className={`flex items-start gap-3 border-b border-gray-50 px-5 py-4 transition hover:bg-gray-50 ${
                     isActive ? 'border-l-4 border-l-[#23634d] bg-[#e8f5f0]/50' : 'border-l-4 border-l-transparent'
                   }`}
                 >
                   <div
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${getAvatarColor(room.displayName)}`}
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${getAvatarColor(room.otherName)}`}
                   >
-                    {room.initials}
+                    {getInitials(room.otherName)}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-sm font-semibold text-[#1a1a1a]">{room.displayName}</p>
-                      <span className="shrink-0 text-xs text-[#6b7280]">{room.timestamp}</span>
-                    </div>
-                    <p className="mt-1 truncate text-sm text-[#6b7280]">{room.lastMessage}</p>
+                    <p className="truncate text-sm font-semibold text-[#1a1a1a]">{room.otherName}</p>
                   </div>
                 </Link>
               )
@@ -58,26 +78,22 @@ function ChatPage() {
         <section className="flex min-w-0 flex-1 flex-col bg-[#f9fafb]">
           <div className="flex items-center gap-3 border-b border-gray-100 bg-white px-4 py-4 sm:px-6">
             <div
-              className={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold ${getAvatarColor(currentRoom.displayName)}`}
+              className={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold ${getAvatarColor(currentRoom.otherName)}`}
             >
-              {currentRoom.initials}
+              {getInitials(currentRoom.otherName)}
             </div>
             <div>
-              <p className="text-sm font-bold text-[#1a1a1a]">{currentRoom.displayName}</p>
-              <p className="mt-0.5 inline-flex items-center gap-2 text-xs text-[#6b7280]">
-                <span className="h-2 w-2 rounded-full bg-[#4bb67a]" />
-                Online
-              </p>
+              <p className="text-sm font-bold text-[#1a1a1a]">{currentRoom.otherName}</p>
             </div>
           </div>
 
           <div className="flex-1 space-y-5 overflow-y-auto px-4 py-6 sm:px-6">
-            {mockMessages.map((message, index) => {
-              const previous = mockMessages[index - 1]
-              const next = mockMessages[index + 1]
-              const isFirstInSequence = !previous || previous.sender !== message.sender
-              const isLastInSequence = !next || next.sender !== message.sender
-              const isMe = message.sender === 'me'
+            {messages.map((message, index) => {
+              const previous = messages[index - 1]
+              const next = messages[index + 1]
+              const isFirstInSequence = !previous || previous.senderId !== message.senderId
+              const isLastInSequence = !next || next.senderId !== message.senderId
+              const isMe = message.senderId === userId
 
               return (
                 <div
@@ -86,7 +102,7 @@ function ChatPage() {
                 >
                   {!isMe && isFirstInSequence && (
                     <span className="mb-1 px-1 text-xs font-semibold text-[#6b7280]">
-                      {message.displayName}
+                      {currentRoom.otherName}
                     </span>
                   )}
                   <div
@@ -96,10 +112,10 @@ function ChatPage() {
                         : 'rounded-2xl rounded-tl-none bg-white text-[#1a1a1a] shadow-sm'
                     }`}
                   >
-                    {message.text}
+                    {message.content}
                   </div>
                   {isLastInSequence && (
-                    <span className="mt-1 px-1 text-[11px] text-[#6b7280]">{message.time}</span>
+                    <span className="mt-1 px-1 text-[11px] text-[#6b7280]">{formatTime(message.createdAt)}</span>
                   )}
                 </div>
               )
@@ -110,13 +126,18 @@ function ChatPage() {
             <div className="mx-auto flex max-w-3xl items-center gap-3">
               <input
                 type="text"
-                readOnly
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleSend()
+                }}
                 placeholder="Type a message..."
                 className="min-w-0 flex-1 rounded-full border border-gray-200 bg-[#f9fafb] px-5 py-3 text-sm text-[#1a1a1a] outline-none placeholder:text-[#6b7280]"
               />
               <button
                 type="button"
                 aria-label="Send message"
+                onClick={handleSend}
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#23634d] text-white transition hover:bg-[#1a4a38]"
               >
                 <SendIcon />
