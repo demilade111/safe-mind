@@ -1,6 +1,7 @@
 import express from "express";
 import { createCorsMiddleware } from "@safe-mind/cors";
 import { createLogger } from "@safe-mind/logger";
+import { createRateLimiter } from "@safe-mind/rate-limiter";
 import { withRetry } from "@safe-mind/db";
 import { runMigrations } from "./db";
 import moderationRouter from "./routes/moderation.routes";
@@ -16,6 +17,7 @@ async function start(): Promise<void> {
 
   app.use(createCorsMiddleware());
   app.use(express.json());
+  app.use(createRateLimiter({ windowSeconds: 300, max: 300, keyPrefix: SERVICE_NAME }));
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok", service: SERVICE_NAME });

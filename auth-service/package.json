@@ -17,6 +17,7 @@
     "@safe-mind/verify-token": "*",
     "@safe-mind/db": "*",
     "@safe-mind/logger": "*",
+    "@safe-mind/rate-limiter": "*",
     "bcrypt": "^5.1.1",
     "drizzle-orm": "^0.30.10",
     "express": "^4.19.2",
