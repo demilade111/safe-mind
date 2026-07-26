@@ -13,6 +13,8 @@
     "@safe-mind/verify-token": "*",
     "@safe-mind/db": "*",
     "@safe-mind/logger": "*",
+    "@safe-mind/kafka": "*",
+    "@safe-mind/rate-limiter": "*",
     "@safe-mind/events": "*",
     "drizzle-orm": "^0.30.10",
     "express": "^4.19.2",

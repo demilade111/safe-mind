@@ -1,4 +1,5 @@
 import { eq, and, desc } from "drizzle-orm";
+import { publishEvent } from "@safe-mind/kafka";
 import { db } from "../db";
 import { posts, comments, profiles } from "../db/schema";
 import * as cache from "./cache.service";
@@ -111,6 +112,11 @@ export async function createPost(
     .limit(1);
 
   await cache.del(feedKey(country));
+
+  await publishEvent("safemind.posts", {
+    postId: post.id,
+    createdAt: post.createdAt,
+  });
 
   return {
     id: post.id,

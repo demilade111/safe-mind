@@ -59,6 +59,7 @@ services:
     environment:
       PORT: 3001
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
@@ -70,6 +71,7 @@ services:
       - ./shared/db/src:/app/shared/db/src
       - ./shared/logger/src:/app/shared/logger/src
       - ./shared/cors/src:/app/shared/cors/src
+      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
     develop:
       watch:
         - action: sync
@@ -89,12 +91,17 @@ services:
         - action: sync
           path: ./shared/logger/src
           target: /app/shared/logger/src
+        - action: sync
+          path: ./shared/rateLimiter/src
+          target: /app/shared/rateLimiter/src
         - action: rebuild
           path: ./auth-service/package.json
         - action: rebuild
           path: ./auth-service/Dockerfile
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     restart: on-failure
     healthcheck:
@@ -111,6 +118,7 @@ services:
     environment:
       PORT: 3002
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
@@ -122,6 +130,7 @@ services:
       - ./shared/db/src:/app/shared/db/src
       - ./shared/logger/src:/app/shared/logger/src
       - ./shared/cors/src:/app/shared/cors/src
+      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
     develop:
       watch:
         - action: sync
@@ -141,12 +150,17 @@ services:
         - action: sync
           path: ./shared/logger/src
           target: /app/shared/logger/src
+        - action: sync
+          path: ./shared/rateLimiter/src
+          target: /app/shared/rateLimiter/src
         - action: rebuild
           path: ./user-service/package.json
         - action: rebuild
           path: ./user-service/Dockerfile
     depends_on:
       auth-service:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     restart: on-failure
 
@@ -157,6 +171,7 @@ services:
     environment:
       PORT: 3003
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
@@ -168,6 +183,7 @@ services:
       - ./shared/db/src:/app/shared/db/src
       - ./shared/logger/src:/app/shared/logger/src
       - ./shared/cors/src:/app/shared/cors/src
+      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
     develop:
       watch:
         - action: sync
@@ -187,12 +203,17 @@ services:
         - action: sync
           path: ./shared/logger/src
           target: /app/shared/logger/src
+        - action: sync
+          path: ./shared/rateLimiter/src
+          target: /app/shared/rateLimiter/src
         - action: rebuild
           path: ./booking-service/package.json
         - action: rebuild
           path: ./booking-service/Dockerfile
     depends_on:
       auth-service:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     restart: on-failure
 
@@ -217,6 +238,7 @@ services:
       - ./shared/logger/src:/app/shared/logger/src
       - ./shared/cors/src:/app/shared/cors/src
       - ./shared/events/src:/app/shared/events/src
+      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
     develop:
       watch:
         - action: sync
@@ -239,6 +261,9 @@ services:
         - action: sync
           path: ./shared/events/src
           target: /app/shared/events/src
+        - action: sync
+          path: ./shared/rateLimiter/src
+          target: /app/shared/rateLimiter/src
         - action: rebuild
           path: ./matching-service/package.json
         - action: rebuild
@@ -259,6 +284,8 @@ services:
     environment:
       PORT: 3006
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379
+      KAFKA_BROKERS: kafka:9092
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
@@ -270,6 +297,8 @@ services:
       - ./shared/db/src:/app/shared/db/src
       - ./shared/logger/src:/app/shared/logger/src
       - ./shared/cors/src:/app/shared/cors/src
+      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
+      - ./shared/kafka/src:/app/shared/kafka/src
     develop:
       watch:
         - action: sync
@@ -289,12 +318,22 @@ services:
         - action: sync
           path: ./shared/logger/src
           target: /app/shared/logger/src
+        - action: sync
+          path: ./shared/rateLimiter/src
+          target: /app/shared/rateLimiter/src
+        - action: sync
+          path: ./shared/kafka/src
+          target: /app/shared/kafka/src
         - action: rebuild
           path: ./wellness-service/package.json
         - action: rebuild
           path: ./wellness-service/Dockerfile
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
     restart: on-failure
 
@@ -306,6 +345,7 @@ services:
       PORT: 3007
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       REDIS_URL: redis://redis:6379
+      KAFKA_BROKERS: kafka:9092
       MODERATION_URL: http://moderation-service:3008
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
@@ -318,6 +358,8 @@ services:
       - ./shared/db/src:/app/shared/db/src
       - ./shared/logger/src:/app/shared/logger/src
       - ./shared/cors/src:/app/shared/cors/src
+      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
+      - ./shared/kafka/src:/app/shared/kafka/src
     develop:
       watch:
         - action: sync
@@ -337,6 +379,12 @@ services:
         - action: sync
           path: ./shared/logger/src
           target: /app/shared/logger/src
+        - action: sync
+          path: ./shared/rateLimiter/src
+          target: /app/shared/rateLimiter/src
+        - action: sync
+          path: ./shared/kafka/src
+          target: /app/shared/kafka/src
         - action: rebuild
           path: ./community-service/package.json
         - action: rebuild
@@ -345,6 +393,8 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
       moderation-service:
         condition: service_started
@@ -357,6 +407,7 @@ services:
     environment:
       PORT: 3008
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
@@ -369,6 +420,7 @@ services:
       - ./shared/db/src:/app/shared/db/src
       - ./shared/logger/src:/app/shared/logger/src
       - ./shared/cors/src:/app/shared/cors/src
+      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
     develop:
       watch:
         - action: sync
@@ -388,12 +440,17 @@ services:
         - action: sync
           path: ./shared/logger/src
           target: /app/shared/logger/src
+        - action: sync
+          path: ./shared/rateLimiter/src
+          target: /app/shared/rateLimiter/src
         - action: rebuild
           path: ./moderation-service/package.json
         - action: rebuild
           path: ./moderation-service/Dockerfile
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     restart: on-failure
 
@@ -404,6 +461,8 @@ services:
     environment:
       PORT: 3005
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://rabbitmq:5672
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
@@ -415,6 +474,8 @@ services:
       - ./shared/db/src:/app/shared/db/src
       - ./shared/logger/src:/app/shared/logger/src
       - ./shared/cors/src:/app/shared/cors/src
+      - ./shared/events/src:/app/shared/events/src
+      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
     develop:
       watch:
         - action: sync
@@ -425,12 +486,22 @@ services:
         - action: sync
           path: ./shared/verifyToken/src
           target: /app/shared/verifyToken/src
+        - action: sync
+          path: ./shared/events/src
+          target: /app/shared/events/src
+        - action: sync
+          path: ./shared/rateLimiter/src
+          target: /app/shared/rateLimiter/src
         - action: rebuild
           path: ./messaging-service/package.json
         - action: rebuild
           path: ./messaging-service/Dockerfile
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     restart: on-failure
 
@@ -446,6 +517,27 @@ services:
       timeout: 5s
       retries: 10
 
+  kafka:
+    image: apache/kafka:3.7.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    expose:
+      - "9092"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 20s
+
   notification-service:
     build:
       context: .
@@ -453,7 +545,9 @@ services:
     environment:
       PORT: 3009
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379
       RABBITMQ_URL: amqp://rabbitmq:5672
+      KAFKA_BROKERS: kafka:9092
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
@@ -466,6 +560,8 @@ services:
       - ./shared/logger/src:/app/shared/logger/src
       - ./shared/cors/src:/app/shared/cors/src
       - ./shared/events/src:/app/shared/events/src
+      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
+      - ./shared/kafka/src:/app/shared/kafka/src
     develop:
       watch:
         - action: sync
@@ -476,6 +572,12 @@ services:
         - action: sync
           path: ./shared/events/src
           target: /app/shared/events/src
+        - action: sync
+          path: ./shared/rateLimiter/src
+          target: /app/shared/rateLimiter/src
+        - action: sync
+          path: ./shared/kafka/src
+          target: /app/shared/kafka/src
         - action: rebuild
           path: ./notification-service/package.json
         - action: rebuild
@@ -483,7 +585,11 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
     restart: on-failure
 

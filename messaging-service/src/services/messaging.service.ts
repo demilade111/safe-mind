@@ -84,3 +84,13 @@ export async function saveMessage(roomId: string, senderId: string, content: str
     .returning();
   return message;
 }
+
+export async function getRecipientId(roomId: string, senderId: string): Promise<string | null> {
+  const [room] = await db.select().from(rooms).where(eq(rooms.id, roomId)).limit(1);
+  if (!room) return null;
+
+  const [match] = await db.select().from(matches).where(eq(matches.id, room.matchId)).limit(1);
+  if (!match) return null;
+
+  return match.studentId === senderId ? match.mentorId : match.studentId;
+}

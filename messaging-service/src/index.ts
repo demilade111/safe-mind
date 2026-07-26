@@ -5,6 +5,8 @@ import { verifyJwt, TokenPayload } from "@safe-mind/verify-token";
 import { createCorsMiddleware } from "@safe-mind/cors";
 import { createLogger } from "@safe-mind/logger";
 import { withRetry } from "@safe-mind/db";
+import { createRateLimiter } from "@safe-mind/rate-limiter";
+import { publish } from "@safe-mind/events";
 import { runMigrations } from "./db";
 import messagingRouter from "./routes/messaging.routes";
 import * as messagingService from "./services/messaging.service";
@@ -21,6 +23,7 @@ async function start(): Promise<void> {
   const app = express();
   app.use(createCorsMiddleware());
   app.use(express.json());
+  app.use(createRateLimiter({ windowSeconds: 300, max: 300, keyPrefix: SERVICE_NAME }));
 
   app.get("/health", (_req, res) => res.json({ status: "ok", service: SERVICE_NAME }));
   app.use(messagingRouter);
@@ -61,6 +64,15 @@ async function start(): Promise<void> {
 
       const message = await messagingService.saveMessage(roomId, userId, content.trim());
       io.to(roomId).emit("message:received", message);
+
+      const recipientId = await messagingService.getRecipientId(roomId, userId);
+      if (recipientId) {
+        await publish("message.sent", {
+          recipientId,
+          roomId,
+          preview: message.content.slice(0, 140),
+        });
+      }
     });
 
     socket.on("disconnect", () => log.info(`socket disconnected: ${userId}`));
