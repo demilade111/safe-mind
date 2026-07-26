@@ -25,12 +25,8 @@ export function useRoomHistory(roomId: string | undefined) {
 
 export function useChatRoom(roomId: string | undefined) {
   const { data: history } = useRoomHistory(roomId)
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [liveMessages, setLiveMessages] = useState<ChatMessage[]>([])
   const socketRef = useRef<Socket | null>(null)
-
-  useEffect(() => {
-    setMessages(history ?? [])
-  }, [history])
 
   useEffect(() => {
     if (!roomId) return
@@ -40,7 +36,7 @@ export function useChatRoom(roomId: string | undefined) {
 
     socket.emit('join', { roomId })
     socket.on('message:received', (message: ChatMessage) => {
-      setMessages((prev) => [...prev, message])
+      setLiveMessages((prev) => [...prev.filter((m) => m.roomId === roomId), message])
     })
 
     return () => {
@@ -48,6 +44,8 @@ export function useChatRoom(roomId: string | undefined) {
       socketRef.current = null
     }
   }, [roomId])
+
+  const messages = [...(history ?? []), ...liveMessages.filter((m) => m.roomId === roomId)]
 
   const sendMessage = useCallback(
     (content: string) => {

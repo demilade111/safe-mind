@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [auth, user, booking, matching, wellness, community, moderation]
+        service: [auth, user, booking, matching, wellness, community, moderation, messaging, notification]
     steps:
       - uses: actions/checkout@v4
 
