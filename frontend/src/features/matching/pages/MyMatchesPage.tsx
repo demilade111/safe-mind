@@ -6,11 +6,13 @@ import { MentorAvatar } from '../components/MatchingUi'
 import { ArrowIcon } from '../../home/components/icons'
 import { useMyMatch, useSkipMatch } from '../hooks/useMatching'
 import { toMentorProfile } from '../api/matching.api'
+import { useRooms } from '../../messaging/hooks/useMessaging'
 
-function MatchCard({ mentor, status, matchId, onCancel }: {
+function MatchCard({ mentor, status, matchId, roomId, onCancel }: {
   mentor: MentorProfile
   status: string
   matchId: string
+  roomId?: string
   onCancel: (matchId: string) => void
 }) {
   return (
@@ -45,7 +47,7 @@ function MatchCard({ mentor, status, matchId, onCancel }: {
       {status === 'accepted' ? (
         <div className="mt-4">
           <Link
-            to="/chat/room"
+            to={roomId ? `/chat/${roomId}` : '/chat'}
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-sm font-bold text-white transition hover:bg-primary-dark"
           >
             Message {mentor.firstName} <ArrowIcon className="h-4 w-4" />
@@ -72,6 +74,7 @@ function MatchCard({ mentor, status, matchId, onCancel }: {
 function MyMatchesContent() {
   const { collapsed } = useSidebar()
   const { data: myMatches = [], isLoading, isError } = useMyMatch()
+  const { data: rooms = [] } = useRooms()
   const skipMatch = useSkipMatch()
 
   return (
@@ -114,6 +117,7 @@ function MyMatchesContent() {
                 mentor={toMentorProfile({ ...mentor, matchScore: 0 })}
                 status={match.status}
                 matchId={match.id}
+                roomId={rooms.find((room) => room.matchId === match.id)?.roomId}
                 onCancel={() => skipMatch.mutate()}
               />
             ))}
