@@ -1,4 +1,5 @@
 import { eq, and, gte, desc, sql } from "drizzle-orm";
+import { publishEvent } from "@safe-mind/kafka";
 import { db } from "../db";
 import { checkins } from "../db/schema";
 import { AppError } from "../errors/AppError";
@@ -20,6 +21,12 @@ export async function submitCheckin(userId: string, moodScore: number, note?: st
       .insert(checkins)
       .values({ userId, moodScore, note })
       .returning();
+
+    await publishEvent("safemind.checkins", {
+      moodScore: checkin.moodScore,
+      checkinDate: checkin.checkinDate,
+    });
+
     return checkin;
   } catch (err: any) {
     if (err.code === "23505") throw new AppError("Already checked in today", 400);
