@@ -3,6 +3,7 @@ import { LogoMark } from '../../home/components/LogoMark'
 import { ChatIcon, StudentIcon, ShieldIcon } from '../../home/components/icons'
 import useAuthStore from '../../auth/store/authStore'
 import { useSidebar } from '../../../shared/hooks/useSidebar'
+import useCrisisModal from '../hooks/useCrisisModal'
 
 function getInitials(name: string) {
   return name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()
@@ -45,6 +46,33 @@ function CommunityIcon({ className = 'h-4 w-4' }: { className?: string }) {
   )
 }
 
+function CounselorIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M8 3v4a4 4 0 0 0 8 0V3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M5 3v5a7 7 0 0 0 14 0V3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="19" cy="16" r="2.5" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  )
+}
+
+function CalendarIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function AdminIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 3l7 3v5c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6l7-3z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 function ChevronIcon({ collapsed }: { collapsed: boolean }) {
   return (
     <svg
@@ -61,7 +89,9 @@ const navItems = [
   { label: 'Mentors', href: '/mentors', Icon: StudentIcon },
   { label: 'My Matches', href: '/matches', Icon: MatchesIcon },
   { label: 'Community', href: '/community', Icon: CommunityIcon },
-  { label: 'Messages', href: '/chat/room', Icon: ChatIcon },
+  { label: 'Messages', href: '/chat', Icon: ChatIcon },
+  { label: 'Counselors', href: '/counselors', Icon: CounselorIcon },
+  { label: 'Bookings', href: '/bookings', Icon: CalendarIcon },
   { label: 'Profile', href: '/profile-setup', Icon: ProfileIcon },
 ]
 
@@ -72,6 +102,7 @@ function DashboardNav() {
   const user = useAuthStore((s) => s.user)
   const profile = useAuthStore((s) => s.profile)
   const clearAuth = useAuthStore((s) => s.clearAuth)
+  const openCrisisModal = useCrisisModal((s) => s.open)
 
   const displayName = profile?.fullName || user?.email?.split('@')[0] || 'Member'
   const role = user?.role === 'peer_mentor' ? 'Peer mentor' : user?.role === 'counselor' ? 'Counselor' : 'Student'
@@ -126,8 +157,13 @@ function DashboardNav() {
         {/* Nav links */}
         <nav className="flex-1 overflow-y-auto py-4">
           <ul className={`space-y-0.5 ${collapsed ? 'px-2' : 'px-3'}`}>
-            {navItems.map(({ label, href, Icon }) => {
-              const active = location.pathname === href
+            {(user?.role === 'admin'
+              ? [...navItems, { label: 'Admin', href: '/admin', Icon: AdminIcon }]
+              : navItems
+            ).map(({ label, href, Icon }) => {
+              const active = href === '/chat' || href === '/admin'
+                ? location.pathname.startsWith(href)
+                : location.pathname === href
               return (
                 <li key={label}>
                   <Link
@@ -156,6 +192,7 @@ function DashboardNav() {
             )}
             <button
               type="button"
+              onClick={openCrisisModal}
               title={collapsed ? 'Crisis support' : undefined}
               className={`flex w-full items-center rounded-xl text-red-600 transition hover:bg-red-50 ${
                 collapsed ? 'justify-center px-0 py-3' : 'gap-3 px-3 py-2.5'
