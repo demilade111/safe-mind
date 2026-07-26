@@ -43,3 +43,13 @@ export async function getCrisisLine(req: Request, res: Response) {
   const line = wellnessService.getCrisisLine(country);
   return res.status(200).json(line);
 }
+
+export async function getTrends(_req: Request, res: Response) {
+  try {
+    const trends = await wellnessService.getAnonymizedTrends();
+    return res.status(200).json(trends);
+  } catch (err) {
+    log.error("getTrends error:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+}

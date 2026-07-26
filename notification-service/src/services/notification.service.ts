@@ -1,6 +1,6 @@
-import { eq, and, desc, count } from "drizzle-orm";
+import { eq, and, desc, count, gte, sql } from "drizzle-orm";
 import { db } from "../db";
-import { notifications, NewNotification } from "../db/schema";
+import { notifications, NewNotification, analyticsEvents } from "../db/schema";
 import { AppError } from "../errors/AppError";
 
 export async function create(input: NewNotification) {
@@ -34,4 +34,33 @@ export async function markRead(userId: string, id: string) {
 
   if (!updated) throw new AppError("Notification not found", 404);
   return updated;
+}
+
+export async function recordAnalyticsEvent(eventType: string, payload: unknown): Promise<void> {
+  await db.insert(analyticsEvents).values({ eventType, payload });
+}
+
+export type ActivitySummary = {
+  eventType: string;
+  day: string;
+  count: number;
+};
+
+export async function getActivitySummary(days = 30): Promise<ActivitySummary[]> {
+  const rows = await db
+    .select({
+      eventType: analyticsEvents.eventType,
+      day: sql<string>`date_trunc('day', ${analyticsEvents.receivedAt})`,
+      count: sql<string>`count(*)`,
+    })
+    .from(analyticsEvents)
+    .where(gte(analyticsEvents.receivedAt, sql`now() - (${days}::int * interval '1 day')`))
+    .groupBy(analyticsEvents.eventType, sql`date_trunc('day', ${analyticsEvents.receivedAt})`)
+    .orderBy(sql`date_trunc('day', ${analyticsEvents.receivedAt})`);
+
+  return rows.map((row) => ({
+    eventType: row.eventType,
+    day: row.day,
+    count: Number(row.count),
+  }));
 }

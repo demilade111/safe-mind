@@ -42,3 +42,13 @@ export async function markRead(req: Request, res: Response) {
     return res.status(500).json({ error: "Internal server error" });
   }
 }
+
+export async function getActivitySummary(_req: Request, res: Response) {
+  try {
+    const summary = await notificationService.getActivitySummary();
+    return res.status(200).json(summary);
+  } catch (err) {
+    log.error("getActivitySummary error:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+}
