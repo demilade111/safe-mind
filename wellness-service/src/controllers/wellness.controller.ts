@@ -1,58 +1,25 @@
-import { Request, Response } from "express";
-import { AuthRequest } from "@safe-mind/verify-token";
-import { createLogger } from "@safe-mind/logger";
-import { checkinSchema } from "../validators/wellness.validator";
-import { AppError } from "../errors/AppError";
+import { asyncHandler } from "@safe-mind/http";
+import { currentUser } from "@safe-mind/verify-token";
+import type { CheckinInput, CrisisQuery, HistoryQuery } from "../validators/wellness.validator";
 import * as wellnessService from "../services/wellness.service";
 import { getCrisisLine as lookupCrisisLine } from "../data/crisisLines";
 
-const log = createLogger("wellness-service");
+export const submitCheckin = asyncHandler(async (req, res) => {
+  const { moodScore, note } = req.body as CheckinInput;
+  const checkin = await wellnessService.submitCheckin(currentUser(req).sub, moodScore, note);
+  res.status(201).json(checkin);
+});
 
-export async function submitCheckin(req: Request, res: Response) {
-  const { sub } = (req as AuthRequest).user;
+export const getHistory = asyncHandler(async (req, res) => {
+  const { limit } = req.query as unknown as HistoryQuery;
+  res.json(await wellnessService.getHistory(currentUser(req).sub, limit));
+});
 
-  const parsed = checkinSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.flatten().fieldErrors });
-  }
+export const getCrisisLine = asyncHandler(async (req, res) => {
+  const { country } = req.query as unknown as CrisisQuery;
+  res.json(lookupCrisisLine(country));
+});
 
-  try {
-    const checkin = await wellnessService.submitCheckin(sub, parsed.data.moodScore, parsed.data.note);
-    return res.status(201).json(checkin);
-  } catch (err) {
-    if (err instanceof AppError) {
-      return res.status(err.statusCode).json({ error: err.message });
-    }
-    log.error("submitCheckin error:", err);
-    return res.status(500).json({ error: "Internal server error" });
-  }
-}
-
-export async function getHistory(req: Request, res: Response) {
-  const { sub } = (req as AuthRequest).user;
-  try {
-    const requested = Number(req.query.limit);
-    const limit = Number.isInteger(requested) && requested > 0 ? Math.min(requested, 90) : 30;
-    const history = await wellnessService.getHistory(sub, limit);
-    return res.status(200).json(history);
-  } catch (err) {
-    log.error("getHistory error:", err);
-    return res.status(500).json({ error: "Internal server error" });
-  }
-}
-
-export async function getCrisisLine(req: Request, res: Response) {
-  const country = String(req.query.country ?? "");
-  const line = lookupCrisisLine(country);
-  return res.status(200).json(line);
-}
-
-export async function getTrends(_req: Request, res: Response) {
-  try {
-    const trends = await wellnessService.getAnonymizedTrends();
-    return res.status(200).json(trends);
-  } catch (err) {
-    log.error("getTrends error:", err);
-    return res.status(500).json({ error: "Internal server error" });
-  }
-}
+export const getTrends = asyncHandler(async (_req, res) => {
+  res.json(await wellnessService.getAnonymizedTrends());
+});

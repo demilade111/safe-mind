@@ -1,16 +1,29 @@
 import { Router } from "express";
 import { verifyToken } from "@safe-mind/verify-token";
-import { getMentors, selectMentor, getMyMatch, skipMatch, acceptMatch, getIncomingRequests, respondToMatch, endMatch } from "../controllers/matching.controller";
+import { uuidParams, validate } from "@safe-mind/http";
+import {
+  getMentors,
+  selectMentor,
+  getMyMatch,
+  skipMatch,
+  acceptMatch,
+  getIncomingRequests,
+  respondToMatch,
+  endMatch,
+} from "../controllers/matching.controller";
+import { respondSchema } from "../validators/matching.validator";
 
 const router = Router();
 
-router.get("/mentors", verifyToken, getMentors);
-router.post("/select/:mentorId", verifyToken, selectMentor);
-router.get("/my-match", verifyToken, getMyMatch);
-router.post("/skip", verifyToken, skipMatch);
-router.post("/accept", verifyToken, acceptMatch);
-router.get("/incoming", verifyToken, getIncomingRequests);
-router.patch("/:matchId/respond", verifyToken, respondToMatch);
-router.post("/:matchId/end", verifyToken, endMatch);
+router.use(verifyToken);
+
+router.get("/mentors", getMentors);
+router.post("/select/:mentorId", validate({ params: uuidParams("mentorId") }), selectMentor);
+router.get("/my-match", getMyMatch);
+router.post("/skip", skipMatch);
+router.post("/accept", acceptMatch);
+router.get("/incoming", getIncomingRequests);
+router.patch("/:matchId/respond", validate({ params: uuidParams("matchId"), body: respondSchema }), respondToMatch);
+router.post("/:matchId/end", validate({ params: uuidParams("matchId") }), endMatch);
 
 export default router;

@@ -2,10 +2,27 @@
 	auto_https off
 }
 
+(upstream) {
+	reverse_proxy {args[0]} {
+		header_up X-Request-Id {http.request.uuid}
+	}
+}
+
 :3000 {
 	log {
 		output stdout
 		format console
+	}
+
+	request_body {
+		max_size 1MB
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		-Server
 	}
 
 	handle /health {
@@ -14,97 +31,111 @@
 	}
 
 	handle /healthz/auth {
-		rewrite * /health
-		reverse_proxy auth-service:3001
+		rewrite * /ready
+		import upstream auth-service:3001
 	}
 
 	handle /healthz/user {
-		rewrite * /health
-		reverse_proxy user-service:3002
+		rewrite * /ready
+		import upstream user-service:3002
 	}
 
 	handle /healthz/booking {
-		rewrite * /health
-		reverse_proxy booking-service:3003
+		rewrite * /ready
+		import upstream booking-service:3003
 	}
 
 	handle /healthz/matching {
-		rewrite * /health
-		reverse_proxy matching-service:3004
-	}
-
-	handle /healthz/wellness {
-		rewrite * /health
-		reverse_proxy wellness-service:3006
-	}
-
-	handle /healthz/community {
-		rewrite * /health
-		reverse_proxy community-service:3007
-	}
-
-	handle /healthz/moderation {
-		rewrite * /health
-		reverse_proxy moderation-service:3008
+		rewrite * /ready
+		import upstream matching-service:3004
 	}
 
 	handle /healthz/messaging {
-		rewrite * /health
-		reverse_proxy messaging-service:3005
+		rewrite * /ready
+		import upstream messaging-service:3005
+	}
+
+	handle /healthz/wellness {
+		rewrite * /ready
+		import upstream wellness-service:3006
+	}
+
+	handle /healthz/community {
+		rewrite * /ready
+		import upstream community-service:3007
+	}
+
+	handle /healthz/moderation {
+		rewrite * /ready
+		import upstream moderation-service:3008
 	}
 
 	handle /healthz/notification {
-		rewrite * /health
-		reverse_proxy notification-service:3009
+		rewrite * /ready
+		import upstream notification-service:3009
 	}
 
-	handle /api/auth/* {
+	handle /api/moderation/check {
+		header Content-Type application/json
+		respond `{"error":"not found"}` 404
+	}
+
+	@auth path /api/auth /api/auth/*
+	handle @auth {
 		uri strip_prefix /api/auth
-		reverse_proxy auth-service:3001
+		import upstream auth-service:3001
 	}
 
-	handle /api/users/* {
+	@users path /api/users /api/users/*
+	handle @users {
 		uri strip_prefix /api/users
-		reverse_proxy user-service:3002
+		import upstream user-service:3002
 	}
 
-	handle /api/bookings/* {
+	@bookings path /api/bookings /api/bookings/*
+	handle @bookings {
 		uri strip_prefix /api/bookings
-		reverse_proxy booking-service:3003
+		import upstream booking-service:3003
 	}
 
-	handle /api/matching/* {
+	@matching path /api/matching /api/matching/*
+	handle @matching {
 		uri strip_prefix /api/matching
-		reverse_proxy matching-service:3004
+		import upstream matching-service:3004
 	}
 
-	handle /api/wellness/* {
-		uri strip_prefix /api/wellness
-		reverse_proxy wellness-service:3006
-	}
-
-	handle /api/community/* {
-		uri strip_prefix /api/community
-		reverse_proxy community-service:3007
-	}
-
-	handle /api/messages/* {
+	@messages path /api/messages /api/messages/*
+	handle @messages {
 		uri strip_prefix /api/messages
-		reverse_proxy messaging-service:3005
+		import upstream messaging-service:3005
+	}
+
+	@wellness path /api/wellness /api/wellness/*
+	handle @wellness {
+		uri strip_prefix /api/wellness
+		import upstream wellness-service:3006
+	}
+
+	@community path /api/community /api/community/*
+	handle @community {
+		uri strip_prefix /api/community
+		import upstream community-service:3007
+	}
+
+	@moderation path /api/moderation /api/moderation/*
+	handle @moderation {
+		uri strip_prefix /api/moderation
+		import upstream moderation-service:3008
+	}
+
+	@notifications path /api/notifications /api/notifications/*
+	handle @notifications {
+		uri strip_prefix /api/notifications
+		import upstream notification-service:3009
 	}
 
 	handle /socket.io/* {
-		reverse_proxy messaging-service:3005
-	}
-
-	handle /api/notifications/* {
-		uri strip_prefix /api/notifications
-		reverse_proxy notification-service:3009
-	}
-
-	handle /api/moderation/* {
-		uri strip_prefix /api/moderation
-		reverse_proxy moderation-service:3008
+		import upstream messaging-service:3005
 	}
 
 	handle {

@@ -1,10 +1,9 @@
-import express from "express";
-import { createCorsMiddleware } from "@safe-mind/cors";
 import { createLogger } from "@safe-mind/logger";
-import { createRateLimiter } from "@safe-mind/rate-limiter";
 import { withRetry } from "@safe-mind/db";
-import { runMigrations } from "./db";
-import communityRouter from "./routes/community.routes";
+import { createApp, startServer } from "@safe-mind/http";
+import { pool, runMigrations } from "./db";
+import router from "./routes/community.routes";
+import { close as closeCache } from "./services/cache.service";
 
 const SERVICE_NAME = "community-service";
 const log = createLogger(SERVICE_NAME);
@@ -13,24 +12,17 @@ const PORT = Number(process.env.PORT) || 3007;
 async function start(): Promise<void> {
   await withRetry(() => runMigrations());
 
-  const app = express();
-
-  app.use(createCorsMiddleware());
-  app.use(express.json());
-  app.use(createRateLimiter({ windowSeconds: 300, max: 300, keyPrefix: SERVICE_NAME }));
-
-  app.get("/health", (_req, res) => {
-    res.json({ status: "ok", service: SERVICE_NAME });
+  const app = createApp({
+    name: SERVICE_NAME,
+    log,
+    routers: [router],
+    ready: () => pool.query("SELECT 1"),
   });
 
-  app.use(communityRouter);
-
-  app.listen(PORT, () => {
-    log.info(`listening on :${PORT}`);
-  });
+  startServer({ app, port: PORT, log, onShutdown: [closeCache, () => pool.end()] });
 }
 
 start().catch((err) => {
-  log.error("failed to start:", err);
+  log.error("failed to start", err);
   process.exit(1);
 });

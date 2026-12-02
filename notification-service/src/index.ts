@@ -1,10 +1,8 @@
-import express from "express";
-import { createCorsMiddleware } from "@safe-mind/cors";
 import { createLogger } from "@safe-mind/logger";
 import { withRetry } from "@safe-mind/db";
-import { createRateLimiter } from "@safe-mind/rate-limiter";
-import { runMigrations } from "./db";
-import notificationRouter from "./routes/notification.routes";
+import { createApp, startServer } from "@safe-mind/http";
+import { pool, runMigrations } from "./db";
+import router from "./routes/notification.routes";
 import { startConsumers } from "./consumers";
 import { startAnalyticsConsumers } from "./analyticsConsumers";
 
@@ -12,23 +10,29 @@ const SERVICE_NAME = "notification-service";
 const log = createLogger(SERVICE_NAME);
 const PORT = Number(process.env.PORT) || 3009;
 
+function startInBackground(name: string, task: () => Promise<void>): void {
+  withRetry(task, 10, 5000)
+    .then(() => log.info(`${name} consumers running`))
+    .catch((err) => log.error(`${name} consumers could not start`, err));
+}
+
 async function start(): Promise<void> {
   await withRetry(() => runMigrations());
-  await withRetry(() => startConsumers());
-  await withRetry(() => startAnalyticsConsumers());
 
-  const app = express();
-  app.use(createCorsMiddleware());
-  app.use(express.json());
-  app.use(createRateLimiter({ windowSeconds: 300, max: 300, keyPrefix: SERVICE_NAME }));
+  const app = createApp({
+    name: SERVICE_NAME,
+    log,
+    routers: [router],
+    ready: () => pool.query("SELECT 1"),
+  });
 
-  app.get("/health", (_req, res) => res.json({ status: "ok", service: SERVICE_NAME }));
-  app.use(notificationRouter);
+  startServer({ app, port: PORT, log, onShutdown: [() => pool.end()] });
 
-  app.listen(PORT, () => log.info(`listening on :${PORT}`));
+  startInBackground("rabbitmq", startConsumers);
+  startInBackground("kafka", startAnalyticsConsumers);
 }
 
 start().catch((err) => {
-  log.error("failed to start:", err);
+  log.error("failed to start", err);
   process.exit(1);
 });

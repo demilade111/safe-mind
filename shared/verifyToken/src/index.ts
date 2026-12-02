@@ -49,3 +49,11 @@ export function requireRole(...roles: Role[]) {
     next();
   };
 }
+
+export function currentUser(req: Request): TokenPayload {
+  const user = (req as Partial<AuthRequest>).user;
+  if (!user) {
+    throw Object.assign(new Error("Request is not authenticated"), { statusCode: 401 });
+  }
+  return user;
+}

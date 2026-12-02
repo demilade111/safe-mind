@@ -1,3 +1,8 @@
+x-service-build: &service-build
+  context: .
+  dockerfile: docker/service.Dockerfile
+  target: dev
+
 services:
   redis:
     image: redis:7-alpine
@@ -54,8 +59,9 @@ services:
 
   auth-service:
     build:
-      context: .
-      dockerfile: auth-service/Dockerfile
+      <<: *service-build
+      args:
+        SERVICE: auth-service
     environment:
       PORT: 3001
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -63,41 +69,18 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
-      - "${AUTH_SERVICE_PORT}:3001"
+    - ${AUTH_SERVICE_PORT}:3001
     volumes:
-      - ./auth-service/src:/app/auth-service/src
-      - ./auth-service/drizzle:/app/auth-service/drizzle
-      - ./shared/verifyToken/src:/app/shared/verifyToken/src
-      - ./shared/db/src:/app/shared/db/src
-      - ./shared/logger/src:/app/shared/logger/src
-      - ./shared/cors/src:/app/shared/cors/src
-      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
-    develop:
-      watch:
-        - action: sync
-          path: ./auth-service/src
-          target: /app/auth-service/src
-          ignore:
-            - node_modules/
-        - action: sync
-          path: ./auth-service/drizzle
-          target: /app/auth-service/drizzle
-        - action: sync
-          path: ./shared/verifyToken/src
-          target: /app/shared/verifyToken/src
-        - action: sync
-          path: ./shared/db/src
-          target: /app/shared/db/src
-        - action: sync
-          path: ./shared/logger/src
-          target: /app/shared/logger/src
-        - action: sync
-          path: ./shared/rateLimiter/src
-          target: /app/shared/rateLimiter/src
-        - action: rebuild
-          path: ./auth-service/package.json
-        - action: rebuild
-          path: ./auth-service/Dockerfile
+    - ./auth-service/src:/app/auth-service/src
+    - ./auth-service/drizzle:/app/auth-service/drizzle
+    - ./shared/verifyToken/src:/app/shared/verifyToken/src
+    - ./shared/db/src:/app/shared/db/src
+    - ./shared/logger/src:/app/shared/logger/src
+    - ./shared/cors/src:/app/shared/cors/src
+    - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
+    - ./shared/events/src:/app/shared/events/src
+    - ./shared/kafka/src:/app/shared/kafka/src
+    - ./shared/http/src:/app/shared/http/src
     depends_on:
       postgres:
         condition: service_healthy
@@ -105,7 +88,9 @@ services:
         condition: service_healthy
     restart: on-failure
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:3001/health || exit 1"]
+      test:
+      - CMD-SHELL
+      - wget -qO- http://localhost:3001/ready || exit 1
       interval: 5s
       timeout: 5s
       retries: 10
@@ -113,8 +98,9 @@ services:
 
   user-service:
     build:
-      context: .
-      dockerfile: user-service/Dockerfile
+      <<: *service-build
+      args:
+        SERVICE: user-service
     environment:
       PORT: 3002
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -122,52 +108,38 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
-      - "${USER_SERVICE_PORT}:3002"
+    - ${USER_SERVICE_PORT}:3002
     volumes:
-      - ./user-service/src:/app/user-service/src
-      - ./user-service/drizzle:/app/user-service/drizzle
-      - ./shared/verifyToken/src:/app/shared/verifyToken/src
-      - ./shared/db/src:/app/shared/db/src
-      - ./shared/logger/src:/app/shared/logger/src
-      - ./shared/cors/src:/app/shared/cors/src
-      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
-    develop:
-      watch:
-        - action: sync
-          path: ./user-service/src
-          target: /app/user-service/src
-          ignore:
-            - node_modules/
-        - action: sync
-          path: ./user-service/drizzle
-          target: /app/user-service/drizzle
-        - action: sync
-          path: ./shared/verifyToken/src
-          target: /app/shared/verifyToken/src
-        - action: sync
-          path: ./shared/db/src
-          target: /app/shared/db/src
-        - action: sync
-          path: ./shared/logger/src
-          target: /app/shared/logger/src
-        - action: sync
-          path: ./shared/rateLimiter/src
-          target: /app/shared/rateLimiter/src
-        - action: rebuild
-          path: ./user-service/package.json
-        - action: rebuild
-          path: ./user-service/Dockerfile
+    - ./user-service/src:/app/user-service/src
+    - ./user-service/drizzle:/app/user-service/drizzle
+    - ./shared/verifyToken/src:/app/shared/verifyToken/src
+    - ./shared/db/src:/app/shared/db/src
+    - ./shared/logger/src:/app/shared/logger/src
+    - ./shared/cors/src:/app/shared/cors/src
+    - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
+    - ./shared/events/src:/app/shared/events/src
+    - ./shared/kafka/src:/app/shared/kafka/src
+    - ./shared/http/src:/app/shared/http/src
     depends_on:
       auth-service:
         condition: service_healthy
       redis:
         condition: service_healthy
     restart: on-failure
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://localhost:3002/ready || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   booking-service:
     build:
-      context: .
-      dockerfile: booking-service/Dockerfile
+      <<: *service-build
+      args:
+        SERVICE: booking-service
     environment:
       PORT: 3003
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -175,52 +147,38 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
-      - "3003:3003"
+    - 3003:3003
     volumes:
-      - ./booking-service/src:/app/booking-service/src
-      - ./booking-service/drizzle:/app/booking-service/drizzle
-      - ./shared/verifyToken/src:/app/shared/verifyToken/src
-      - ./shared/db/src:/app/shared/db/src
-      - ./shared/logger/src:/app/shared/logger/src
-      - ./shared/cors/src:/app/shared/cors/src
-      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
-    develop:
-      watch:
-        - action: sync
-          path: ./booking-service/src
-          target: /app/booking-service/src
-          ignore:
-            - node_modules/
-        - action: sync
-          path: ./booking-service/drizzle
-          target: /app/booking-service/drizzle
-        - action: sync
-          path: ./shared/verifyToken/src
-          target: /app/shared/verifyToken/src
-        - action: sync
-          path: ./shared/db/src
-          target: /app/shared/db/src
-        - action: sync
-          path: ./shared/logger/src
-          target: /app/shared/logger/src
-        - action: sync
-          path: ./shared/rateLimiter/src
-          target: /app/shared/rateLimiter/src
-        - action: rebuild
-          path: ./booking-service/package.json
-        - action: rebuild
-          path: ./booking-service/Dockerfile
+    - ./booking-service/src:/app/booking-service/src
+    - ./booking-service/drizzle:/app/booking-service/drizzle
+    - ./shared/verifyToken/src:/app/shared/verifyToken/src
+    - ./shared/db/src:/app/shared/db/src
+    - ./shared/logger/src:/app/shared/logger/src
+    - ./shared/cors/src:/app/shared/cors/src
+    - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
+    - ./shared/events/src:/app/shared/events/src
+    - ./shared/kafka/src:/app/shared/kafka/src
+    - ./shared/http/src:/app/shared/http/src
     depends_on:
       auth-service:
         condition: service_healthy
       redis:
         condition: service_healthy
     restart: on-failure
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://localhost:3003/ready || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   matching-service:
     build:
-      context: .
-      dockerfile: matching-service/Dockerfile
+      <<: *service-build
+      args:
+        SERVICE: matching-service
     environment:
       PORT: 3004
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -229,45 +187,18 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
-      - "3004:3004"
+    - 3004:3004
     volumes:
-      - ./matching-service/src:/app/matching-service/src
-      - ./matching-service/drizzle:/app/matching-service/drizzle
-      - ./shared/verifyToken/src:/app/shared/verifyToken/src
-      - ./shared/db/src:/app/shared/db/src
-      - ./shared/logger/src:/app/shared/logger/src
-      - ./shared/cors/src:/app/shared/cors/src
-      - ./shared/events/src:/app/shared/events/src
-      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
-    develop:
-      watch:
-        - action: sync
-          path: ./matching-service/src
-          target: /app/matching-service/src
-          ignore:
-            - node_modules/
-        - action: sync
-          path: ./matching-service/drizzle
-          target: /app/matching-service/drizzle
-        - action: sync
-          path: ./shared/verifyToken/src
-          target: /app/shared/verifyToken/src
-        - action: sync
-          path: ./shared/db/src
-          target: /app/shared/db/src
-        - action: sync
-          path: ./shared/logger/src
-          target: /app/shared/logger/src
-        - action: sync
-          path: ./shared/events/src
-          target: /app/shared/events/src
-        - action: sync
-          path: ./shared/rateLimiter/src
-          target: /app/shared/rateLimiter/src
-        - action: rebuild
-          path: ./matching-service/package.json
-        - action: rebuild
-          path: ./matching-service/Dockerfile
+    - ./matching-service/src:/app/matching-service/src
+    - ./matching-service/drizzle:/app/matching-service/drizzle
+    - ./shared/verifyToken/src:/app/shared/verifyToken/src
+    - ./shared/db/src:/app/shared/db/src
+    - ./shared/logger/src:/app/shared/logger/src
+    - ./shared/cors/src:/app/shared/cors/src
+    - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
+    - ./shared/events/src:/app/shared/events/src
+    - ./shared/kafka/src:/app/shared/kafka/src
+    - ./shared/http/src:/app/shared/http/src
     depends_on:
       postgres:
         condition: service_healthy
@@ -276,11 +207,20 @@ services:
       rabbitmq:
         condition: service_healthy
     restart: on-failure
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://localhost:3004/ready || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   wellness-service:
     build:
-      context: .
-      dockerfile: wellness-service/Dockerfile
+      <<: *service-build
+      args:
+        SERVICE: wellness-service
     environment:
       PORT: 3006
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -289,45 +229,18 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
-      - "3006:3006"
+    - 3006:3006
     volumes:
-      - ./wellness-service/src:/app/wellness-service/src
-      - ./wellness-service/drizzle:/app/wellness-service/drizzle
-      - ./shared/verifyToken/src:/app/shared/verifyToken/src
-      - ./shared/db/src:/app/shared/db/src
-      - ./shared/logger/src:/app/shared/logger/src
-      - ./shared/cors/src:/app/shared/cors/src
-      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
-      - ./shared/kafka/src:/app/shared/kafka/src
-    develop:
-      watch:
-        - action: sync
-          path: ./wellness-service/src
-          target: /app/wellness-service/src
-          ignore:
-            - node_modules/
-        - action: sync
-          path: ./wellness-service/drizzle
-          target: /app/wellness-service/drizzle
-        - action: sync
-          path: ./shared/verifyToken/src
-          target: /app/shared/verifyToken/src
-        - action: sync
-          path: ./shared/db/src
-          target: /app/shared/db/src
-        - action: sync
-          path: ./shared/logger/src
-          target: /app/shared/logger/src
-        - action: sync
-          path: ./shared/rateLimiter/src
-          target: /app/shared/rateLimiter/src
-        - action: sync
-          path: ./shared/kafka/src
-          target: /app/shared/kafka/src
-        - action: rebuild
-          path: ./wellness-service/package.json
-        - action: rebuild
-          path: ./wellness-service/Dockerfile
+    - ./wellness-service/src:/app/wellness-service/src
+    - ./wellness-service/drizzle:/app/wellness-service/drizzle
+    - ./shared/verifyToken/src:/app/shared/verifyToken/src
+    - ./shared/db/src:/app/shared/db/src
+    - ./shared/logger/src:/app/shared/logger/src
+    - ./shared/cors/src:/app/shared/cors/src
+    - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
+    - ./shared/events/src:/app/shared/events/src
+    - ./shared/kafka/src:/app/shared/kafka/src
+    - ./shared/http/src:/app/shared/http/src
     depends_on:
       postgres:
         condition: service_healthy
@@ -336,11 +249,20 @@ services:
       kafka:
         condition: service_healthy
     restart: on-failure
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://localhost:3006/ready || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   community-service:
     build:
-      context: .
-      dockerfile: community-service/Dockerfile
+      <<: *service-build
+      args:
+        SERVICE: community-service
     environment:
       PORT: 3007
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -350,45 +272,18 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
-      - "3007:3007"
+    - 3007:3007
     volumes:
-      - ./community-service/src:/app/community-service/src
-      - ./community-service/drizzle:/app/community-service/drizzle
-      - ./shared/verifyToken/src:/app/shared/verifyToken/src
-      - ./shared/db/src:/app/shared/db/src
-      - ./shared/logger/src:/app/shared/logger/src
-      - ./shared/cors/src:/app/shared/cors/src
-      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
-      - ./shared/kafka/src:/app/shared/kafka/src
-    develop:
-      watch:
-        - action: sync
-          path: ./community-service/src
-          target: /app/community-service/src
-          ignore:
-            - node_modules/
-        - action: sync
-          path: ./community-service/drizzle
-          target: /app/community-service/drizzle
-        - action: sync
-          path: ./shared/verifyToken/src
-          target: /app/shared/verifyToken/src
-        - action: sync
-          path: ./shared/db/src
-          target: /app/shared/db/src
-        - action: sync
-          path: ./shared/logger/src
-          target: /app/shared/logger/src
-        - action: sync
-          path: ./shared/rateLimiter/src
-          target: /app/shared/rateLimiter/src
-        - action: sync
-          path: ./shared/kafka/src
-          target: /app/shared/kafka/src
-        - action: rebuild
-          path: ./community-service/package.json
-        - action: rebuild
-          path: ./community-service/Dockerfile
+    - ./community-service/src:/app/community-service/src
+    - ./community-service/drizzle:/app/community-service/drizzle
+    - ./shared/verifyToken/src:/app/shared/verifyToken/src
+    - ./shared/db/src:/app/shared/db/src
+    - ./shared/logger/src:/app/shared/logger/src
+    - ./shared/cors/src:/app/shared/cors/src
+    - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
+    - ./shared/events/src:/app/shared/events/src
+    - ./shared/kafka/src:/app/shared/kafka/src
+    - ./shared/http/src:/app/shared/http/src
     depends_on:
       postgres:
         condition: service_healthy
@@ -399,11 +294,20 @@ services:
       moderation-service:
         condition: service_started
     restart: on-failure
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://localhost:3007/ready || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   moderation-service:
     build:
-      context: .
-      dockerfile: moderation-service/Dockerfile
+      <<: *service-build
+      args:
+        SERVICE: moderation-service
     environment:
       PORT: 3008
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -412,52 +316,38 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
-      - "3008:3008"
+    - 3008:3008
     volumes:
-      - ./moderation-service/src:/app/moderation-service/src
-      - ./moderation-service/drizzle:/app/moderation-service/drizzle
-      - ./shared/verifyToken/src:/app/shared/verifyToken/src
-      - ./shared/db/src:/app/shared/db/src
-      - ./shared/logger/src:/app/shared/logger/src
-      - ./shared/cors/src:/app/shared/cors/src
-      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
-    develop:
-      watch:
-        - action: sync
-          path: ./moderation-service/src
-          target: /app/moderation-service/src
-          ignore:
-            - node_modules/
-        - action: sync
-          path: ./moderation-service/drizzle
-          target: /app/moderation-service/drizzle
-        - action: sync
-          path: ./shared/verifyToken/src
-          target: /app/shared/verifyToken/src
-        - action: sync
-          path: ./shared/db/src
-          target: /app/shared/db/src
-        - action: sync
-          path: ./shared/logger/src
-          target: /app/shared/logger/src
-        - action: sync
-          path: ./shared/rateLimiter/src
-          target: /app/shared/rateLimiter/src
-        - action: rebuild
-          path: ./moderation-service/package.json
-        - action: rebuild
-          path: ./moderation-service/Dockerfile
+    - ./moderation-service/src:/app/moderation-service/src
+    - ./moderation-service/drizzle:/app/moderation-service/drizzle
+    - ./shared/verifyToken/src:/app/shared/verifyToken/src
+    - ./shared/db/src:/app/shared/db/src
+    - ./shared/logger/src:/app/shared/logger/src
+    - ./shared/cors/src:/app/shared/cors/src
+    - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
+    - ./shared/events/src:/app/shared/events/src
+    - ./shared/kafka/src:/app/shared/kafka/src
+    - ./shared/http/src:/app/shared/http/src
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
     restart: on-failure
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://localhost:3008/ready || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   messaging-service:
     build:
-      context: .
-      dockerfile: messaging-service/Dockerfile
+      <<: *service-build
+      args:
+        SERVICE: messaging-service
     environment:
       PORT: 3005
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -467,36 +357,18 @@ services:
       MESSAGE_ENCRYPTION_KEY: ${MESSAGE_ENCRYPTION_KEY}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
-      - "3005:3005"
+    - 3005:3005
     volumes:
-      - ./messaging-service/src:/app/messaging-service/src
-      - ./messaging-service/drizzle:/app/messaging-service/drizzle
-      - ./shared/verifyToken/src:/app/shared/verifyToken/src
-      - ./shared/db/src:/app/shared/db/src
-      - ./shared/logger/src:/app/shared/logger/src
-      - ./shared/cors/src:/app/shared/cors/src
-      - ./shared/events/src:/app/shared/events/src
-      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
-    develop:
-      watch:
-        - action: sync
-          path: ./messaging-service/src
-          target: /app/messaging-service/src
-          ignore:
-            - node_modules/
-        - action: sync
-          path: ./shared/verifyToken/src
-          target: /app/shared/verifyToken/src
-        - action: sync
-          path: ./shared/events/src
-          target: /app/shared/events/src
-        - action: sync
-          path: ./shared/rateLimiter/src
-          target: /app/shared/rateLimiter/src
-        - action: rebuild
-          path: ./messaging-service/package.json
-        - action: rebuild
-          path: ./messaging-service/Dockerfile
+    - ./messaging-service/src:/app/messaging-service/src
+    - ./messaging-service/drizzle:/app/messaging-service/drizzle
+    - ./shared/verifyToken/src:/app/shared/verifyToken/src
+    - ./shared/db/src:/app/shared/db/src
+    - ./shared/logger/src:/app/shared/logger/src
+    - ./shared/cors/src:/app/shared/cors/src
+    - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
+    - ./shared/events/src:/app/shared/events/src
+    - ./shared/kafka/src:/app/shared/kafka/src
+    - ./shared/http/src:/app/shared/http/src
     depends_on:
       postgres:
         condition: service_healthy
@@ -505,6 +377,14 @@ services:
       rabbitmq:
         condition: service_healthy
     restart: on-failure
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://localhost:3005/ready || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   rabbitmq:
     image: rabbitmq:3-management-alpine
@@ -541,8 +421,9 @@ services:
 
   notification-service:
     build:
-      context: .
-      dockerfile: notification-service/Dockerfile
+      <<: *service-build
+      args:
+        SERVICE: notification-service
     environment:
       PORT: 3009
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -552,37 +433,18 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
-      - "3009:3009"
+    - 3009:3009
     volumes:
-      - ./notification-service/src:/app/notification-service/src
-      - ./notification-service/drizzle:/app/notification-service/drizzle
-      - ./shared/verifyToken/src:/app/shared/verifyToken/src
-      - ./shared/db/src:/app/shared/db/src
-      - ./shared/logger/src:/app/shared/logger/src
-      - ./shared/cors/src:/app/shared/cors/src
-      - ./shared/events/src:/app/shared/events/src
-      - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
-      - ./shared/kafka/src:/app/shared/kafka/src
-    develop:
-      watch:
-        - action: sync
-          path: ./notification-service/src
-          target: /app/notification-service/src
-          ignore:
-            - node_modules/
-        - action: sync
-          path: ./shared/events/src
-          target: /app/shared/events/src
-        - action: sync
-          path: ./shared/rateLimiter/src
-          target: /app/shared/rateLimiter/src
-        - action: sync
-          path: ./shared/kafka/src
-          target: /app/shared/kafka/src
-        - action: rebuild
-          path: ./notification-service/package.json
-        - action: rebuild
-          path: ./notification-service/Dockerfile
+    - ./notification-service/src:/app/notification-service/src
+    - ./notification-service/drizzle:/app/notification-service/drizzle
+    - ./shared/verifyToken/src:/app/shared/verifyToken/src
+    - ./shared/db/src:/app/shared/db/src
+    - ./shared/logger/src:/app/shared/logger/src
+    - ./shared/cors/src:/app/shared/cors/src
+    - ./shared/rateLimiter/src:/app/shared/rateLimiter/src
+    - ./shared/events/src:/app/shared/events/src
+    - ./shared/kafka/src:/app/shared/kafka/src
+    - ./shared/http/src:/app/shared/http/src
     depends_on:
       postgres:
         condition: service_healthy
@@ -593,6 +455,14 @@ services:
       kafka:
         condition: service_healthy
     restart: on-failure
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://localhost:3009/ready || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
 volumes:
   postgres_data:

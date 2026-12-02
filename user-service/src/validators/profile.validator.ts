@@ -8,11 +8,11 @@ export const createProfileSchema = z.object({
   programType: z.enum(["undergraduate", "postgraduate", "phd"]).optional(),
   arrivalYear: z.number().int().min(2000).max(2035).optional(),
   isAvailableAsMentor: z.boolean().optional(),
-  languages: z.array(z.string()).min(1, "At least one language is required"),
+  languages: z.array(z.string().trim().min(1).max(50)).min(1, "At least one language is required").max(15),
   bio: z.string().max(1000, "Bio must be 1000 characters or fewer").optional(),
-  interests: z.array(z.string()).max(20).optional(),
-  specialties: z.array(z.string()).optional(),
-  yearsOfExperience: z.number().int().positive().optional(),
+  interests: z.array(z.string().trim().min(1).max(50)).max(20).optional(),
+  specialties: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
+  yearsOfExperience: z.number().int().min(0).max(70).optional(),
 });
 
 export const updateProfileSchema = createProfileSchema.partial();

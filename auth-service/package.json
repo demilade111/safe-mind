@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc",
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
-    "start": "node dist/index.js",
+    "start": "node --import tsx src/index.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
@@ -14,15 +14,17 @@
   },
   "dependencies": {
     "@safe-mind/cors": "*",
-    "@safe-mind/verify-token": "*",
     "@safe-mind/db": "*",
+    "@safe-mind/http": "*",
     "@safe-mind/logger": "*",
     "@safe-mind/rate-limiter": "*",
+    "@safe-mind/verify-token": "*",
     "bcrypt": "^5.1.1",
     "drizzle-orm": "^0.30.10",
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.11.5",
+    "tsx": "^4.19.2",
     "zod": "^3.23.8"
   },
   "devDependencies": {

@@ -3,7 +3,7 @@ import { createLogger } from "@safe-mind/logger";
 
 const log = createLogger("community-service");
 
-const redis = new Redis(process.env.REDIS_URL!, {
+const redis = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379", {
   maxRetriesPerRequest: 1,
   enableOfflineQueue: false,
   lazyConnect: true,
@@ -12,12 +12,15 @@ const redis = new Redis(process.env.REDIS_URL!, {
 let warned = false;
 redis.on("error", () => {
   if (!warned) {
-    log.error("redis unavailable — serving from database without cache");
+    log.warn("redis unavailable, serving from database without cache");
     warned = true;
   }
 });
+redis.on("ready", () => {
+  warned = false;
+});
 
-redis.connect().catch(() => {});
+redis.connect().catch(() => undefined);
 
 export async function get(key: string): Promise<string | null> {
   try {
@@ -28,17 +31,13 @@ export async function get(key: string): Promise<string | null> {
 }
 
 export async function set(key: string, value: string, ttlSeconds: number): Promise<void> {
-  try {
-    await redis.set(key, value, "EX", ttlSeconds);
-  } catch {
-    /* cache write is best-effort */
-  }
+  await redis.set(key, value, "EX", ttlSeconds).catch(() => undefined);
 }
 
 export async function del(key: string): Promise<void> {
-  try {
-    await redis.del(key);
-  } catch {
-    /* cache invalidation is best-effort; next read rebuilds */
-  }
+  await redis.del(key).catch(() => undefined);
+}
+
+export async function close(): Promise<void> {
+  await redis.quit().catch(() => undefined);
 }

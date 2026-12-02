@@ -1,7 +1,10 @@
 import { z } from "zod";
 
 export const createBookingSchema = z.object({
-  scheduledAt: z.string().datetime("Invalid date format"),
+  scheduledAt: z
+    .string()
+    .datetime({ offset: true, message: "Invalid date format" })
+    .refine((value) => new Date(value).getTime() > Date.now(), "Session must be scheduled in the future"),
 });
 
 export const updateBookingSchema = z.object({

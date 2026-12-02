@@ -43,9 +43,18 @@ export async function getProfile(
   return profile;
 }
 
-export async function getProfileById(
-  userId: string
-): Promise<typeof profiles.$inferSelect> {
+type Profile = typeof profiles.$inferSelect;
+
+export type PublicProfile = Omit<Profile, "id" | "fullName" | "createdAt" | "updatedAt"> & {
+  fullName: string | null;
+};
+
+export function toPublicProfile(profile: Profile): PublicProfile {
+  const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, fullName, ...rest } = profile;
+  return { ...rest, fullName: profile.role === "counselor" ? fullName : null };
+}
+
+export async function getPublicProfile(userId: string): Promise<PublicProfile> {
   const [profile] = await db
     .select()
     .from(profiles)
@@ -56,7 +65,7 @@ export async function getProfileById(
     throw new AppError("Profile not found.", 404);
   }
 
-  return profile;
+  return toPublicProfile(profile);
 }
 
 export async function updateProfile(
@@ -82,11 +91,12 @@ export async function updateProfile(
   return updated;
 }
 
-export async function getCounselors(): Promise<(typeof profiles.$inferSelect)[]> {
-  return db
+export async function getCounselors(): Promise<PublicProfile[]> {
+  const rows = await db
     .select()
     .from(profiles)
     .where(eq(profiles.role, "counselor"));
+  return rows.map(toPublicProfile);
 }
 
 export async function deleteProfile(userId: string): Promise<void> {
