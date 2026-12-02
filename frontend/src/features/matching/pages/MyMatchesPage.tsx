@@ -1,20 +1,23 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import DashboardNav from '../../dashboard/components/DashboardNav'
-import { SidebarContext, useSidebarState, useSidebar } from '../../../shared/hooks/useSidebar'
-import { type MentorProfile } from '../data/mockMentors'
+import AppShell from '../../../shared/components/AppShell'
+import { type MentorProfile } from '../types'
 import { MentorAvatar } from '../components/MatchingUi'
 import { ArrowIcon } from '../../home/components/icons'
-import { useMyMatch, useSkipMatch } from '../hooks/useMatching'
+import { useEndMatch, useMyMatch } from '../hooks/useMatching'
 import { toMentorProfile } from '../api/matching.api'
 import { useRooms } from '../../messaging/hooks/useMessaging'
 
-function MatchCard({ mentor, status, matchId, roomId, onCancel }: {
+function MatchCard({ mentor, status, matchId, roomId, onEnd, ending }: {
   mentor: MentorProfile
   status: string
   matchId: string
   roomId?: string
-  onCancel: (matchId: string) => void
+  onEnd: (matchId: string) => void
+  ending: boolean
 }) {
+  const [confirming, setConfirming] = useState(false)
+
   return (
     <div className="rounded-2xl border border-primary/10 bg-white p-5 shadow-sm">
       <div className="flex items-center gap-4">
@@ -45,13 +48,37 @@ function MatchCard({ mentor, status, matchId, roomId, onCancel }: {
       </div>
 
       {status === 'accepted' ? (
-        <div className="mt-4">
+        <div className="mt-4 space-y-2">
           <Link
             to={roomId ? `/chat/${roomId}` : '/chat'}
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-sm font-bold text-white transition hover:bg-primary-dark"
           >
             Message {mentor.firstName} <ArrowIcon className="h-4 w-4" />
           </Link>
+          {confirming ? (
+            <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl bg-surface px-3 py-2 text-xs">
+              <span className="text-ink-muted">End this mentorship? Your chat will close.</span>
+              <button
+                type="button"
+                disabled={ending}
+                onClick={() => onEnd(matchId)}
+                className="font-bold text-red-600 hover:text-red-700 disabled:opacity-50"
+              >
+                {ending ? 'Ending…' : 'End it'}
+              </button>
+              <button type="button" onClick={() => setConfirming(false)} className="font-bold text-ink-muted">
+                Keep
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirming(true)}
+              className="w-full py-1 text-xs font-bold text-ink-muted transition hover:text-red-600"
+            >
+              End mentorship
+            </button>
+          )}
         </div>
       ) : (
         <div className="mt-4 rounded-xl bg-amber-50/60 px-4 py-3">
@@ -60,10 +87,11 @@ function MatchCard({ mentor, status, matchId, roomId, onCancel }: {
           </p>
           <button
             type="button"
-            onClick={() => onCancel(matchId)}
-            className="mt-2 text-xs font-bold text-red-500 transition hover:text-red-700"
+            disabled={ending}
+            onClick={() => onEnd(matchId)}
+            className="mt-2 text-xs font-bold text-red-500 transition hover:text-red-700 disabled:opacity-50"
           >
-            Cancel request
+            {ending ? 'Cancelling…' : 'Cancel request'}
           </button>
         </div>
       )}
@@ -72,17 +100,13 @@ function MatchCard({ mentor, status, matchId, roomId, onCancel }: {
 }
 
 function MyMatchesContent() {
-  const { collapsed } = useSidebar()
   const { data: myMatches = [], isLoading, isError } = useMyMatch()
   const { data: rooms = [] } = useRooms()
-  const skipMatch = useSkipMatch()
+  const endMatch = useEndMatch()
 
   return (
-    <div
-      className="min-h-screen bg-surface transition-all duration-200"
-      style={{ paddingLeft: collapsed ? '64px' : '220px' }}
-    >
-      <div className="mx-auto max-w-3xl px-6 py-10">
+    <div>
+      <div className="mx-auto max-w-3xl px-5 py-8 sm:px-8 sm:py-10">
         <p className="section-label">Peer matching</p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-ink">My Matches</h1>
         <p className="mt-2 text-base text-ink-muted">
@@ -118,7 +142,8 @@ function MyMatchesContent() {
                 status={match.status}
                 matchId={match.id}
                 roomId={rooms.find((room) => room.matchId === match.id)?.roomId}
-                onCancel={() => skipMatch.mutate()}
+                onEnd={(id) => endMatch.mutate(id)}
+                ending={endMatch.isPending && endMatch.variables === match.id}
               />
             ))}
           </div>
@@ -129,13 +154,10 @@ function MyMatchesContent() {
 }
 
 function MyMatchesPage() {
-  const sidebarState = useSidebarState()
-
   return (
-    <SidebarContext.Provider value={sidebarState}>
-      <DashboardNav />
+    <AppShell>
       <MyMatchesContent />
-    </SidebarContext.Provider>
+    </AppShell>
   )
 }
 

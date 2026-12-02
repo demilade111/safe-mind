@@ -6,7 +6,7 @@ export const HISTORY_KEY = ['checkin-history']
 export function useCheckinHistory() {
   return useQuery({
     queryKey: HISTORY_KEY,
-    queryFn: getHistory,
+    queryFn: () => getHistory(),
     staleTime: 1000 * 60 * 5,
   })
 }

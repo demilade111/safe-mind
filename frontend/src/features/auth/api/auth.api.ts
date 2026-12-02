@@ -1,4 +1,33 @@
 import api from '../../../shared/lib/axios'
+import type { Profile } from '../store/authStore'
+
+type ApiProfile = {
+  fullName: string
+  displayName: string | null
+  homeCountry: string
+  hostUniversity: string | null
+  programType: string | null
+  arrivalYear: number | null
+  languages: string[] | null
+  bio: string | null
+  interests: string[] | null
+  isAvailableAsMentor: boolean
+}
+
+export function toStoreProfile(data: ApiProfile): Profile {
+  return {
+    fullName: data.fullName,
+    displayName: data.displayName ?? '',
+    homeCountry: data.homeCountry,
+    hostUniversity: data.hostUniversity ?? '',
+    programType: data.programType ?? '',
+    arrivalYear: data.arrivalYear ?? 0,
+    languages: data.languages ?? [],
+    bio: data.bio ?? '',
+    interests: data.interests ?? [],
+    isAvailableAsMentor: data.isAvailableAsMentor,
+  }
+}
 
 export async function login(email: string, password: string) {
   const response = await api.post('/api/auth/login', { email, password })
@@ -15,17 +44,31 @@ export async function getMe() {
   return response.data
 }
 
-export async function getProfile() {
-  const response = await api.get('/api/users/profile')
-  return {
-    fullName: response.data.fullName,
-    displayName: response.data.displayName,
-    homeCountry: response.data.homeCountry,
-    hostUniversity: response.data.hostUniversity,
-    programType: response.data.programType,
-    arrivalYear: response.data.arrivalYear,
-    languages: response.data.languages,
-  }
+export async function getProfile(): Promise<Profile> {
+  const response = await api.get<ApiProfile>('/api/users/profile')
+  return toStoreProfile(response.data)
+}
+
+export type ProfileUpdate = Partial<{
+  fullName: string
+  displayName: string
+  homeCountry: string
+  hostUniversity: string
+  programType: string
+  arrivalYear: number
+  languages: string[]
+  bio: string
+  interests: string[]
+  isAvailableAsMentor: boolean
+}>
+
+export async function updateProfile(data: ProfileUpdate): Promise<Profile> {
+  const response = await api.patch<ApiProfile>('/api/users/profile', data)
+  return toStoreProfile(response.data)
+}
+
+export async function deleteProfile(): Promise<void> {
+  await api.delete('/api/users/profile')
 }
 
 export async function createProfile(data: {
@@ -56,6 +99,6 @@ export async function createProfile(data: {
   if (data.interests?.length) payload.interests = data.interests
   if (data.specialties?.length) payload.specialties = data.specialties
 
-  const response = await api.post('/api/users/profile', payload)
-  return response.data
+  const response = await api.post<ApiProfile>('/api/users/profile', payload)
+  return toStoreProfile(response.data)
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LogoMark } from '../../home/components/LogoMark'
-import { type MentorProfile } from '../data/mockMentors'
+import { type MentorProfile } from '../types'
 import { MentorAvatar, CloseIcon } from '../components/MatchingUi'
 import { CheckIcon, ArrowIcon } from '../../home/components/icons'
 import MentorProfileModal from '../components/MentorProfileModal'

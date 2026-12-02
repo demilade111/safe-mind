@@ -1,5 +1,4 @@
-import DashboardNav from '../../dashboard/components/DashboardNav'
-import { SidebarContext, useSidebarState, useSidebar } from '../../../shared/hooks/useSidebar'
+import AppShell from '../../../shared/components/AppShell'
 import { Link } from 'react-router-dom'
 import { useBookings, useCancelBooking } from '../hooks/useBookings'
 import { useCounselors } from '../../counselors/hooks/useCounselors'
@@ -51,7 +50,6 @@ function BookingCard({
 }
 
 function BookingsContent() {
-  const { collapsed } = useSidebar()
   const { data: bookings = [], isLoading, isError } = useBookings()
   const { data: counselors = [] } = useCounselors()
   const cancelBooking = useCancelBooking()
@@ -60,10 +58,7 @@ function BookingsContent() {
     counselors.find((c) => c.userId === counselorId)?.fullName ?? 'Counselor'
 
   return (
-    <div
-      className="min-h-screen bg-surface transition-all duration-200"
-      style={{ paddingLeft: collapsed ? '64px' : '220px' }}
-    >
+    <div>
       <div className="mx-auto max-w-3xl px-6 py-10">
         <p className="section-label">Licensed support</p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-ink">My Bookings</h1>
@@ -107,13 +102,10 @@ function BookingsContent() {
 }
 
 function BookingsPage() {
-  const sidebarState = useSidebarState()
-
   return (
-    <SidebarContext.Provider value={sidebarState}>
-      <DashboardNav />
+    <AppShell>
       <BookingsContent />
-    </SidebarContext.Provider>
+    </AppShell>
   )
 }
 

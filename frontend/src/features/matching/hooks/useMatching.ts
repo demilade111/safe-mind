@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getMentors, getMyMatch, selectMentor, skipMatch, acceptMatch, getIncomingRequests, respondToMatch } from '../api/matching.api'
+import { getMentors, getMyMatch, selectMentor, skipMatch, acceptMatch, getIncomingRequests, respondToMatch, endMatch } from '../api/matching.api'
 
 export const MENTORS_KEY = ['mentors']
 export const MY_MATCH_KEY = ['my-match']
@@ -68,6 +68,18 @@ export function useRespondToMatch() {
       respondToMatch(matchId, action),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: INCOMING_KEY })
+    },
+  })
+}
+
+export function useEndMatch() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: endMatch,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: MY_MATCH_KEY })
+      qc.invalidateQueries({ queryKey: INCOMING_KEY })
+      qc.invalidateQueries({ queryKey: ['chat-rooms'] })
     },
   })
 }

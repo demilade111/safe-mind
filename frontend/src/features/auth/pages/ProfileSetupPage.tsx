@@ -4,35 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { LogoMark } from '../../home/components/LogoMark'
 import { createProfile } from '../api/auth.api'
 import useAuthStore from '../store/authStore'
-
-const COUNTRIES = [
-  'Nigeria', 'India', 'China', 'Pakistan', 'Bangladesh', 'Ghana', 'Kenya',
-  'Brazil', 'Mexico', 'Colombia', 'South Korea', 'Japan', 'Indonesia',
-  'UK', 'Canada', 'Australia', 'Germany', 'France', 'Other',
-]
-
-const ARRIVAL_YEARS = ['2019', '2020', '2021', '2022', '2023', '2024', '2025']
-
-const LANGUAGES = [
-  'English', 'French', 'Spanish', 'Arabic', 'Hindi', 'Mandarin',
-  'Yoruba', 'Portuguese', 'Igbo', 'Hausa', 'Bengali', 'Swahili',
-  'Korean', 'Japanese', 'German', 'Other',
-]
-
-const INTEREST_CATEGORIES = [
-  {
-    label: 'Studying',
-    items: ['Computer Science', 'Business', 'Psychology', 'Engineering', 'Medicine', 'Law', 'Arts', 'Education', 'Economics'],
-  },
-  {
-    label: 'Outside class',
-    items: ['Music', 'Cooking', 'Sports', 'Gaming', 'Photography', 'Dancing', 'Fitness', 'Reading', 'Travel'],
-  },
-  {
-    label: 'How I feel abroad',
-    items: ['Excited', 'Homesick', 'Adventurous', 'Grateful', 'Still adjusting', 'Determined', 'Making it work'],
-  },
-]
+import { ARRIVAL_YEARS, COUNTRIES, INTEREST_CATEGORIES, LANGUAGES } from '../data/profileOptions'
 
 const PROMPTS = [
   'The hardest part of moving abroad was...',
@@ -150,21 +122,13 @@ function ProfileSetupPage() {
         programType: form.programType,
         arrivalYear: form.arrivalYear ? Number(form.arrivalYear) : undefined,
         languages: form.languages,
-        isAvailableAsMentor: form.isAvailableAsMentor,
+        isAvailableAsMentor: isMentor && form.isAvailableAsMentor,
         bio: promptBio || form.bio || undefined,
         interests: form.interests.length ? form.interests : undefined,
       })
     },
     onSuccess: (profile) => {
-      setProfile({
-        fullName: profile.fullName,
-        displayName: profile.displayName ?? '',
-        homeCountry: profile.homeCountry,
-        hostUniversity: profile.hostUniversity ?? '',
-        programType: profile.programType ?? form.programType,
-        arrivalYear: profile.arrivalYear ?? 0,
-        languages: profile.languages,
-      })
+      setProfile(profile)
       navigate('/dashboard')
     },
   })

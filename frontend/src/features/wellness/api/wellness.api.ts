@@ -6,6 +6,7 @@ export type Checkin = {
   moodScore: number
   note: string | null
   checkedInAt: string
+  checkinDate?: string
 }
 
 export type CrisisLine = {
@@ -19,9 +20,9 @@ export async function submitCheckin(moodScore: number, note?: string): Promise<C
   return res.data
 }
 
-export async function getHistory(): Promise<Checkin[]> {
-  const res = await api.get<Checkin[]>('/api/wellness/history')
-  return res.data
+export async function getHistory(limit = 90): Promise<Checkin[]> {
+  const res = await api.get<Checkin[]>('/api/wellness/history', { params: { limit } })
+  return Array.isArray(res.data) ? res.data : []
 }
 
 export async function getCrisisLine(country: string): Promise<CrisisLine> {

@@ -1,87 +1,92 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { MoodIcon } from '../../home/components/icons'
 import { useSubmitCheckin, useCheckinHistory } from '../../wellness/hooks/useWellness'
+import { MOODS, hasCheckedInToday, moodFor } from '../../wellness/utils/mood'
+import { apiErrorMessage } from '../../../shared/lib/axios'
 
-const moodLevels = [
-  { value: 1, label: 'Very low', tone: 'border-stone-300 bg-stone-100 text-stone-700' },
-  { value: 2, label: 'Low',      tone: 'border-stone-300 bg-stone-200 text-stone-700' },
-  { value: 3, label: 'Okay',     tone: 'border-accent/30 bg-accent-light text-ink' },
-  { value: 4, label: 'Good',     tone: 'border-primary/20 bg-primary-light text-primary-dark' },
-  { value: 5, label: 'Great',    tone: 'border-primary/30 bg-primary text-white' },
-]
-
-function isToday(dateStr: string) {
-  const d = new Date(dateStr)
-  const now = new Date()
-  return (
-    d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate()
-  )
-}
-
-function MoodCheckIn() {
+function MoodCheckIn({ compact = false }: { compact?: boolean }) {
   const [selectedMood, setSelectedMood] = useState<number | null>(null)
+  const [note, setNote] = useState('')
 
   const { data: history = [] } = useCheckinHistory()
   const submit = useSubmitCheckin()
 
-  const todayCheckin = history.find((c) => isToday(c.checkedInAt))
-  const todayScore = todayCheckin?.moodScore ?? null
-  const todayLabel = moodLevels.find((m) => m.value === todayScore)?.label
+  const todayCheckin = hasCheckedInToday(history)
+  const todayMood = moodFor(todayCheckin?.moodScore)
+  const selected = moodFor(selectedMood)
 
   const handleSave = () => {
     if (!selectedMood) return
-    submit.mutate({ moodScore: selectedMood })
+    submit.mutate({ moodScore: selectedMood, note: note.trim() || undefined })
   }
 
   return (
-    <article className="feature-card flex h-full flex-col bg-accent-light/70">
-      <div className="feature-icon bg-white text-primary">
-        <MoodIcon className="h-6 w-6" />
-      </div>
-      <h2 className="mt-5 text-2xl text-ink">How are you feeling today?</h2>
-      <p className="mt-3 text-sm leading-6 text-ink-muted">
-        A quick daily check-in helps you notice patterns before they become harder to manage.
+    <article className={`feature-card flex flex-col bg-accent-light/70 ${compact ? '' : 'h-full'}`}>
+      {!compact && (
+        <div className="feature-icon bg-white text-primary">
+          <MoodIcon className="h-6 w-6" />
+        </div>
+      )}
+      <h2 className={`${compact ? '' : 'mt-5'} text-xl text-ink sm:text-2xl`}>How are you feeling today?</h2>
+      <p className="mt-2 text-sm leading-6 text-ink-muted">
+        A 30-second check-in helps you notice patterns before they get heavy.
       </p>
 
       {todayCheckin ? (
-        <div className="mt-6 flex flex-col items-center justify-center gap-2 rounded-2xl border border-primary/15 bg-white/70 py-6 text-center">
-          <p className="text-3xl">{todayScore && todayScore >= 4 ? '😊' : todayScore === 3 ? '😐' : '😔'}</p>
+        <div className="mt-5 flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-primary/15 bg-white/70 py-6 text-center">
+          <p className="text-4xl" aria-hidden="true">{todayMood?.emoji}</p>
           <p className="font-bold text-ink">You checked in today</p>
-          <p className="text-sm text-ink-muted">Feeling {todayLabel?.toLowerCase()}. See you tomorrow.</p>
+          <p className="text-sm text-ink-muted">Feeling {todayMood?.label.toLowerCase()}. See you tomorrow.</p>
+          {!compact && (
+            <Link to="/wellness" className="mt-2 text-xs font-bold text-primary hover:text-primary-dark">
+              See your mood insights →
+            </Link>
+          )}
         </div>
       ) : (
         <>
-          <div className="mt-6 grid grid-cols-5 gap-2">
-            {moodLevels.map(({ value, label, tone }) => {
-              const isSelected = selectedMood === value
+          <div className="mt-5 grid grid-cols-5 gap-2" role="radiogroup" aria-label="Mood">
+            {MOODS.map((mood) => {
+              const isSelected = selectedMood === mood.value
               return (
                 <button
-                  key={value}
+                  key={mood.value}
                   type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => setSelectedMood(value)}
-                  className={`flex min-h-[4.5rem] flex-col items-center justify-center rounded-xl border px-1 py-2 text-center transition ${
+                  role="radio"
+                  aria-checked={isSelected}
+                  aria-label={mood.label}
+                  onClick={() => setSelectedMood(mood.value)}
+                  className={`flex min-h-[4.5rem] flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center transition ${
                     isSelected
-                      ? `${tone} ring-2 ring-primary/20 scale-[1.02]`
-                      : 'border-white/80 bg-white/80 text-ink-muted hover:border-accent/40 hover:bg-white'
+                      ? 'scale-[1.04] border-primary bg-white ring-2 ring-primary/20'
+                      : 'border-white/80 bg-white/70 hover:border-accent/40 hover:bg-white'
                   }`}
                 >
-                  <span className="font-display text-lg leading-none text-current">{value}</span>
-                  <span className="mt-1 text-[10px] font-bold leading-tight">{label}</span>
+                  <span className="text-2xl leading-none" aria-hidden="true">{mood.emoji}</span>
+                  <span className={`text-[10px] font-bold leading-tight ${isSelected ? 'text-primary-dark' : 'text-ink-muted'}`}>
+                    {mood.label}
+                  </span>
                 </button>
               )
             })}
           </div>
 
-          <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-accent/20 bg-white/70 px-4 py-3">
+          {selected && (
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value.slice(0, 500))}
+              rows={2}
+              placeholder="Anything on your mind? (optional, only you can see this)"
+              className="mt-3 w-full resize-none rounded-xl border border-accent/20 bg-white/80 px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-muted/70 focus:border-primary/40"
+            />
+          )}
+
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-accent/20 bg-white/70 px-4 py-3">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">Today</p>
               <p className="mt-1 text-sm font-semibold text-ink">
-                {selectedMood
-                  ? moodLevels.find((m) => m.value === selectedMood)?.label
-                  : 'Not checked in yet'}
+                {selected ? `${selected.emoji} ${selected.label}` : 'Not checked in yet'}
               </p>
             </div>
             <button
@@ -95,9 +100,7 @@ function MoodCheckIn() {
           </div>
 
           {submit.isError && (
-            <p className="mt-2 text-center text-xs text-red-500">
-              {(submit.error as Error)?.message ?? 'Something went wrong'}
-            </p>
+            <p className="mt-2 text-center text-xs text-red-600">{apiErrorMessage(submit.error)}</p>
           )}
         </>
       )}

@@ -1,12 +1,12 @@
 import { create } from 'zustand'
 
-interface User {
+export interface User {
   id: string
   email: string
   role: 'student' | 'peer_mentor' | 'counselor' | 'admin'
 }
 
-interface Profile {
+export interface Profile {
   fullName: string
   displayName: string
   homeCountry: string
@@ -14,6 +14,9 @@ interface Profile {
   programType: string
   arrivalYear: number
   languages: string[]
+  bio: string
+  interests: string[]
+  isAvailableAsMentor: boolean
 }
 
 interface AuthState {

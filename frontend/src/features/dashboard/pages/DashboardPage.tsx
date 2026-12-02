@@ -1,6 +1,5 @@
 import { useNavigate, Link } from 'react-router-dom'
-import { SidebarContext, useSidebarState } from '../../../shared/hooks/useSidebar'
-import DashboardNav from '../components/DashboardNav'
+import AppShell from '../../../shared/components/AppShell'
 import DashboardHeader from '../components/DashboardHeader'
 import StatsRow from '../components/StatsRow'
 import MoodCheckIn from '../components/MoodCheckIn'
@@ -10,11 +9,12 @@ import IncomingRequests from '../components/IncomingRequests'
 import useCrisisModal from '../hooks/useCrisisModal'
 import { ShieldIcon, ChatIcon } from '../../home/components/icons'
 import useAuthStore from '../../auth/store/authStore'
-import { useSidebar } from '../../../shared/hooks/useSidebar'
 
 function CrisisCard() {
   const navigate = useNavigate()
   const openCrisisModal = useCrisisModal((s) => s.open)
+  const role = useAuthStore((s) => s.user?.role)
+  const isStudent = role === 'student' || !role
 
   return (
     <div className="rounded-2xl bg-primary-dark p-5 text-white">
@@ -34,11 +34,11 @@ function CrisisCard() {
         </button>
         <button
           type="button"
-          onClick={() => navigate('/matches')}
+          onClick={() => navigate(isStudent ? '/matches' : '/chat')}
           className="flex items-center justify-center gap-2 rounded-xl border border-white/20 py-2 text-xs font-bold text-white transition hover:bg-white/10"
         >
           <ChatIcon className="h-3.5 w-3.5" />
-          Message mentor
+          {isStudent ? 'Message mentor' : 'Open messages'}
         </button>
       </div>
     </div>
@@ -64,17 +64,13 @@ function AdminHomeCard() {
 }
 
 function DashboardContent() {
-  const { collapsed } = useSidebar()
   const user = useAuthStore((s) => s.user)
   const isMentor = user?.role === 'peer_mentor' || user?.role === 'counselor'
   const isAdmin = user?.role === 'admin'
   const showMood = !isMentor && !isAdmin
 
   return (
-    <div
-      className="transition-all duration-200"
-      style={{ paddingLeft: `max(0px, ${collapsed ? '64px' : '220px'})` }}
-    >
+    <div>
       <div className="mx-auto max-w-5xl px-5 py-6 sm:px-8 sm:py-8 lg:px-10">
         <DashboardHeader />
         <StatsRow />
@@ -95,15 +91,10 @@ function DashboardContent() {
 }
 
 function DashboardPage() {
-  const sidebarState = useSidebarState()
-
   return (
-    <SidebarContext.Provider value={sidebarState}>
-      <div className="min-h-screen bg-surface">
-        <DashboardNav />
-        <DashboardContent />
-      </div>
-    </SidebarContext.Provider>
+    <AppShell>
+      <DashboardContent />
+    </AppShell>
   )
 }
 

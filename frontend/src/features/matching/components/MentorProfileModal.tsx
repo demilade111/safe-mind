@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { type MentorProfile } from '../data/mockMentors'
+import { type MentorProfile } from '../types'
 import { MentorAvatar, CloseIcon } from './MatchingUi'
 import { CheckIcon } from '../../home/components/icons'
 

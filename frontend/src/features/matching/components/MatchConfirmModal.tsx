@@ -1,4 +1,4 @@
-import { type MentorProfile } from '../data/mockMentors'
+import { type MentorProfile } from '../types'
 import { MentorAvatar } from './MatchingUi'
 
 type Props = {

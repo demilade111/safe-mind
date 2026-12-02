@@ -1,13 +1,34 @@
 import { Link } from 'react-router-dom'
-import { ChatIcon, StudentIcon, BookIcon } from '../../home/components/icons'
+import type { ComponentType } from 'react'
+import { ChatIcon, StudentIcon, MoodIcon, CounselorIcon } from '../../home/components/icons'
+import useAuthStore from '../../auth/store/authStore'
 
-const actions = [
-  { title: 'My chats', Icon: ChatIcon, href: '/chat/amara-okafor' },
+type Action = { title: string; Icon: ComponentType<{ className?: string }>; href: string }
+
+const STUDENT_ACTIONS: Action[] = [
+  { title: 'My chats', Icon: ChatIcon, href: '/chat' },
   { title: 'Browse mentors', Icon: StudentIcon, href: '/mentors' },
-  { title: 'Resources', Icon: BookIcon, href: '#' },
+  { title: 'Mood insights', Icon: MoodIcon, href: '/wellness' },
+]
+
+const MENTOR_ACTIONS: Action[] = [
+  { title: 'My chats', Icon: ChatIcon, href: '/chat' },
+  { title: 'Community', Icon: StudentIcon, href: '/community' },
+  { title: 'Edit profile', Icon: MoodIcon, href: '/settings' },
+]
+
+const COUNSELOR_ACTIONS: Action[] = [
+  { title: 'Bookings', Icon: CounselorIcon, href: '/bookings' },
+  { title: 'Community', Icon: StudentIcon, href: '/community' },
+  { title: 'Edit profile', Icon: MoodIcon, href: '/settings' },
 ]
 
 function QuickActions() {
+  const role = useAuthStore((s) => s.user?.role)
+  if (role === 'admin') return null
+
+  const actions = role === 'peer_mentor' ? MENTOR_ACTIONS : role === 'counselor' ? COUNSELOR_ACTIONS : STUDENT_ACTIONS
+
   return (
     <section>
       <p className="section-label">Quick actions</p>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { type MentorProfile } from '../../matching/data/mockMentors'
+import { type MentorProfile } from '../../matching/types'
 import { MentorAvatar } from '../../matching/components/MatchingUi'
 import { ArrowIcon, CheckIcon } from '../../home/components/icons'
 import MatchConfirmModal from '../../matching/components/MatchConfirmModal'

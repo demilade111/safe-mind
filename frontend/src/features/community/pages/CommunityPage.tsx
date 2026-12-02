@@ -1,22 +1,17 @@
-import DashboardNav from '../../dashboard/components/DashboardNav'
-import { SidebarContext, useSidebarState, useSidebar } from '../../../shared/hooks/useSidebar'
+import AppShell from '../../../shared/components/AppShell'
 import useAuthStore from '../../auth/store/authStore'
 import { useFeed } from '../hooks/useCommunity'
 import PostComposer from '../components/PostComposer'
 import PostCard from '../components/PostCard'
 
 function CommunityContent() {
-  const { collapsed } = useSidebar()
   const profile = useAuthStore((s) => s.profile)
   const country = profile?.homeCountry || ''
 
   const { data: posts = [], isLoading, isError } = useFeed(country)
 
   return (
-    <div
-      className="min-h-screen bg-surface transition-all duration-200"
-      style={{ paddingLeft: collapsed ? '64px' : '220px' }}
-    >
+    <div>
       <div className="mx-auto max-w-2xl px-6 py-10">
         <p className="section-label">Community</p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-ink">
@@ -73,13 +68,10 @@ function CommunityContent() {
 }
 
 function CommunityPage() {
-  const sidebarState = useSidebarState()
-
   return (
-    <SidebarContext.Provider value={sidebarState}>
-      <DashboardNav />
+    <AppShell>
       <CommunityContent />
-    </SidebarContext.Provider>
+    </AppShell>
   )
 }
 

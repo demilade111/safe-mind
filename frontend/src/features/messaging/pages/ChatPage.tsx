@@ -1,152 +1,237 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { LogoMark } from '../../home/components/LogoMark'
+import AppShell from '../../../shared/components/AppShell'
 import { SendIcon } from '../../matching/components/MatchingUi'
 import { getAvatarColor, getInitials } from '../../matching/components/avatar.utils'
 import useAuthStore from '../../auth/store/authStore'
-import { useChatRoom, useRooms } from '../hooks/useMessaging'
+import { MAX_MESSAGE_LENGTH, useChatRoom, useRooms } from '../hooks/useMessaging'
+import type { RoomView } from '../api/messaging.api'
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 }
 
-function ChatPage() {
-  const { roomId } = useParams()
-  const userId = useAuthStore((state) => state.user?.id)
-  const { data: rooms } = useRooms()
-  const [draft, setDraft] = useState('')
+function formatDay(iso: string) {
+  const date = new Date(iso)
+  const today = new Date()
+  const yesterday = new Date()
+  yesterday.setDate(today.getDate() - 1)
+  if (date.toDateString() === today.toDateString()) return 'Today'
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday'
+  return date.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })
+}
 
-  const currentRoom = rooms?.find((room) => room.roomId === roomId) ?? rooms?.[0]
-  const { messages, sendMessage } = useChatRoom(currentRoom?.roomId)
+function Avatar({ name, size = 'h-11 w-11' }: { name: string; size?: string }) {
+  return (
+    <div className={`flex ${size} shrink-0 items-center justify-center rounded-full text-sm font-bold ${getAvatarColor(name)}`}>
+      {getInitials(name)}
+    </div>
+  )
+}
+
+function LockIcon() {
+  return (
+    <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" strokeWidth="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" stroke="currentColor" strokeWidth="2" />
+    </svg>
+  )
+}
+
+function RoomList({ rooms, activeId }: { rooms: RoomView[]; activeId?: string }) {
+  return (
+    <ul className="flex-1 overflow-y-auto">
+      {rooms.map((room) => {
+        const isActive = room.roomId === activeId
+        return (
+          <li key={room.roomId}>
+            <Link
+              to={`/chat/${room.roomId}`}
+              aria-current={isActive ? 'page' : undefined}
+              className={`flex items-center gap-3 border-l-4 px-5 py-4 transition hover:bg-surface ${
+                isActive ? 'border-l-primary bg-primary-light/50' : 'border-l-transparent'
+              }`}
+            >
+              <Avatar name={room.otherName} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-ink">{room.otherName}</p>
+                <p className="truncate text-xs text-ink-muted">Tap to open conversation</p>
+              </div>
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function Conversation({ room, onBackHref }: { room: RoomView; onBackHref: string }) {
+  const userId = useAuthStore((state) => state.user?.id)
+  const { messages, sendMessage, connected, error, isLoading } = useChatRoom(room.roomId)
+  const [draft, setDraft] = useState('')
+  const endRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: 'end' })
+  }, [messages.length])
 
   function handleSend() {
-    sendMessage(draft)
-    setDraft('')
-  }
-
-  if (!currentRoom) {
-    return (
-      <main className="flex h-screen items-center justify-center bg-[#f9fafb] text-sm text-[#6b7280]">
-        No conversations yet.
-      </main>
-    )
+    if (sendMessage(draft)) setDraft('')
   }
 
   return (
-    <main className="flex h-screen flex-col bg-[#f9fafb]">
-      <header className="flex items-center justify-between border-b border-gray-100 bg-white px-4 py-3 lg:hidden">
-        <Link to="/dashboard" className="flex items-center gap-2">
-          <LogoMark className="h-8 w-8" />
-          <span className="text-sm font-bold text-[#23634d]">Safe Mind</span>
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
+      <header className="flex items-center gap-3 border-b border-primary/10 bg-white px-4 py-3 sm:px-6">
+        <Link to={onBackHref} className="-ml-1 rounded-full px-2 py-1 text-lg text-ink-muted md:hidden" aria-label="Back to conversations">
+          ←
         </Link>
-        <Link to="/dashboard" className="text-sm font-semibold text-[#6b7280]">
-          Back
+        <Avatar name={room.otherName} size="h-10 w-10" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold text-ink">{room.otherName}</p>
+          <p className="flex items-center gap-1 text-[11px] text-ink-muted">
+            <span className={`h-1.5 w-1.5 rounded-full ${connected ? 'bg-emerald-500' : 'bg-stone-300'}`} />
+            {connected ? 'Connected' : 'Connecting…'}
+          </p>
+        </div>
+        <Link to="/matches" className="hidden text-xs font-bold text-ink-muted hover:text-primary sm:block">
+          Manage match
         </Link>
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-80 shrink-0 flex-col border-r border-gray-100 bg-white md:flex">
-          <div className="border-b border-gray-100 px-5 py-5">
-            <h1 className="text-xl font-bold tracking-tight text-[#1a1a1a]">Messages</h1>
-          </div>
-          <div className="flex-1 overflow-y-auto">
-            {rooms?.map((room) => {
-              const isActive = room.roomId === currentRoom.roomId
+      <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+        <p className="mx-auto mb-5 flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-ink-muted shadow-sm">
+          <LockIcon />
+          Messages are encrypted. Only display names are shown.
+        </p>
 
-              return (
-                <Link
-                  key={room.roomId}
-                  to={`/chat/${room.roomId}`}
-                  className={`flex items-start gap-3 border-b border-gray-50 px-5 py-4 transition hover:bg-gray-50 ${
-                    isActive ? 'border-l-4 border-l-[#23634d] bg-[#e8f5f0]/50' : 'border-l-4 border-l-transparent'
-                  }`}
-                >
+        {isLoading && <p className="text-center text-sm text-ink-muted">Loading messages…</p>}
+
+        {!isLoading && messages.length === 0 && (
+          <div className="mx-auto mt-10 max-w-xs text-center">
+            <p className="text-3xl" aria-hidden="true">👋</p>
+            <p className="mt-2 font-bold text-ink">Say hello to {room.otherName}</p>
+            <p className="mt-1 text-sm text-ink-muted">A simple “how was your week?” is a great way to start.</p>
+          </div>
+        )}
+
+        <div className="space-y-1">
+          {messages.map((message, index) => {
+            const previous = messages[index - 1]
+            const next = messages[index + 1]
+            const newDay = !previous || new Date(previous.createdAt).toDateString() !== new Date(message.createdAt).toDateString()
+            const isFirstInSequence = newDay || previous.senderId !== message.senderId
+            const isLastInSequence = !next || next.senderId !== message.senderId
+            const isMe = message.senderId === userId
+
+            return (
+              <div key={message.id}>
+                {newDay && (
+                  <p className="my-4 text-center text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+                    {formatDay(message.createdAt)}
+                  </p>
+                )}
+                <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} ${isFirstInSequence ? 'mt-3' : ''}`}>
                   <div
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${getAvatarColor(room.otherName)}`}
-                  >
-                    {getInitials(room.otherName)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-[#1a1a1a]">{room.otherName}</p>
-                  </div>
-                </Link>
-              )
-            })}
-          </div>
-        </aside>
-
-        <section className="flex min-w-0 flex-1 flex-col bg-[#f9fafb]">
-          <div className="flex items-center gap-3 border-b border-gray-100 bg-white px-4 py-4 sm:px-6">
-            <div
-              className={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold ${getAvatarColor(currentRoom.otherName)}`}
-            >
-              {getInitials(currentRoom.otherName)}
-            </div>
-            <div>
-              <p className="text-sm font-bold text-[#1a1a1a]">{currentRoom.otherName}</p>
-            </div>
-          </div>
-
-          <div className="flex-1 space-y-5 overflow-y-auto px-4 py-6 sm:px-6">
-            {messages.map((message, index) => {
-              const previous = messages[index - 1]
-              const next = messages[index + 1]
-              const isFirstInSequence = !previous || previous.senderId !== message.senderId
-              const isLastInSequence = !next || next.senderId !== message.senderId
-              const isMe = message.senderId === userId
-
-              return (
-                <div
-                  key={message.id}
-                  className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
-                >
-                  {!isMe && isFirstInSequence && (
-                    <span className="mb-1 px-1 text-xs font-semibold text-[#6b7280]">
-                      {currentRoom.otherName}
-                    </span>
-                  )}
-                  <div
-                    className={`max-w-[85%] px-4 py-3 text-sm leading-relaxed sm:max-w-[70%] ${
-                      isMe
-                        ? 'rounded-2xl rounded-tr-none bg-[#23634d] text-white'
-                        : 'rounded-2xl rounded-tl-none bg-white text-[#1a1a1a] shadow-sm'
+                    className={`max-w-[85%] whitespace-pre-wrap break-words px-4 py-2.5 text-sm leading-relaxed sm:max-w-[70%] ${
+                      isMe ? 'rounded-2xl rounded-br-md bg-primary text-white' : 'rounded-2xl rounded-bl-md bg-white text-ink shadow-sm'
                     }`}
                   >
                     {message.content}
                   </div>
                   {isLastInSequence && (
-                    <span className="mt-1 px-1 text-[11px] text-[#6b7280]">{formatTime(message.createdAt)}</span>
+                    <span className="mt-1 px-1 text-[11px] text-ink-muted">{formatTime(message.createdAt)}</span>
                   )}
                 </div>
-              )
-            })}
-          </div>
-
-          <div className="border-t border-gray-100 bg-white px-4 py-4 shadow-[0_-8px_24px_-18px_rgba(0,0,0,0.25)] sm:px-6">
-            <div className="mx-auto flex max-w-3xl items-center gap-3">
-              <input
-                type="text"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleSend()
-                }}
-                placeholder="Type a message..."
-                className="min-w-0 flex-1 rounded-full border border-gray-200 bg-[#f9fafb] px-5 py-3 text-sm text-[#1a1a1a] outline-none placeholder:text-[#6b7280]"
-              />
-              <button
-                type="button"
-                aria-label="Send message"
-                onClick={handleSend}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#23634d] text-white transition hover:bg-[#1a4a38]"
-              >
-                <SendIcon />
-              </button>
-            </div>
-          </div>
-        </section>
+              </div>
+            )
+          })}
+        </div>
+        <div ref={endRef} />
       </div>
-    </main>
+
+      <div className="border-t border-primary/10 bg-white px-4 py-3 sm:px-6">
+        {error && <p className="mb-2 text-center text-xs font-semibold text-red-600" role="alert">{error}</p>}
+        <form
+          className="mx-auto flex max-w-3xl items-center gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            handleSend()
+          }}
+        >
+          <label htmlFor="chat-input" className="sr-only">Message</label>
+          <input
+            id="chat-input"
+            type="text"
+            value={draft}
+            maxLength={MAX_MESSAGE_LENGTH}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={`Message ${room.otherName}…`}
+            autoComplete="off"
+            className="min-w-0 flex-1 rounded-full border border-stone-200 bg-surface px-5 py-3 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-primary/40"
+          />
+          <button
+            type="submit"
+            aria-label="Send message"
+            disabled={!draft.trim()}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-white transition hover:bg-primary-dark disabled:opacity-40"
+          >
+            <SendIcon />
+          </button>
+        </form>
+      </div>
+    </section>
+  )
+}
+
+function ChatPage() {
+  const { roomId } = useParams()
+  const role = useAuthStore((state) => state.user?.role)
+  const { data: rooms = [], isLoading } = useRooms()
+
+  const selected = rooms.find((room) => room.roomId === roomId)
+  const desktopRoom = selected ?? rooms[0]
+
+  return (
+    <AppShell fullHeight>
+      <main className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] top-14 flex bg-surface lg:static lg:h-screen">
+        <aside className={`${selected ? 'hidden md:flex' : 'flex'} w-full shrink-0 flex-col border-r border-primary/10 bg-white md:w-80`}>
+          <div className="border-b border-primary/10 px-5 py-5">
+            <h1 className="text-xl font-bold tracking-tight text-ink">Messages</h1>
+            <p className="mt-0.5 text-xs text-ink-muted">Private chats with your matches</p>
+          </div>
+          {isLoading ? (
+            <p className="px-5 py-6 text-sm text-ink-muted">Loading conversations…</p>
+          ) : rooms.length === 0 ? (
+            <div className="px-5 py-10 text-center">
+              <p className="text-3xl" aria-hidden="true">💬</p>
+              <p className="mt-2 font-bold text-ink">No conversations yet</p>
+              <p className="mt-1 text-sm text-ink-muted">
+                {role === 'peer_mentor'
+                  ? 'Accept a student request and your chat will open here.'
+                  : 'Once a mentor accepts your request, your chat will open here.'}
+              </p>
+              {role !== 'peer_mentor' && (
+                <Link to="/mentors" className="mt-4 inline-block rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-white">
+                  Find a mentor
+                </Link>
+              )}
+            </div>
+          ) : (
+            <RoomList rooms={rooms} activeId={desktopRoom?.roomId} />
+          )}
+        </aside>
+
+        {desktopRoom ? (
+          <div className={`${selected ? 'flex' : 'hidden md:flex'} min-w-0 flex-1`}>
+            <Conversation key={desktopRoom.roomId} room={desktopRoom} onBackHref="/chat" />
+          </div>
+        ) : (
+          <div className="hidden flex-1 items-center justify-center text-sm text-ink-muted md:flex">
+            Select a conversation
+          </div>
+        )}
+      </main>
+    </AppShell>
   )
 }
 

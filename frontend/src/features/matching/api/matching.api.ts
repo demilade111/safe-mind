@@ -1,5 +1,5 @@
 import api from '../../../shared/lib/axios'
-import { type MentorProfile } from '../data/mockMentors'
+import { type MentorProfile } from '../types'
 
 export type ApiMentor = {
   id: string
@@ -12,6 +12,8 @@ export type ApiMentor = {
   arrivalYear: number | null
   languages: string[]
   isAvailableAsMentor: boolean
+  bio?: string | null
+  interests?: string[] | null
   matchScore: number
 }
 
@@ -37,10 +39,32 @@ const countryFlags: Record<string, string> = {
   Indonesia: '🇮🇩', Philippines: '🇵🇭', Vietnam: '🇻🇳', Turkey: '🇹🇷',
   'South Africa': '🇿🇦', Argentina: '🇦🇷', Ukraine: '🇺🇦', Poland: '🇵🇱',
   Nepal: '🇳🇵', 'Sri Lanka': '🇱🇰', Myanmar: '🇲🇲', Tanzania: '🇹🇿',
+  'South Korea': '🇰🇷', Japan: '🇯🇵', 'United Kingdom': '🇬🇧', 'United States': '🇺🇸',
+  Canada: '🇨🇦', Australia: '🇦🇺', Germany: '🇩🇪', France: '🇫🇷',
+}
+
+export function flagFor(country: string): string {
+  return countryFlags[country] ?? '🌍'
+}
+
+function splitBio(bio: string): { prompts: { question: string; answer: string }[]; text: string } {
+  const blocks = bio.split(/\n\n+/).map((block) => block.trim()).filter(Boolean)
+  const prompts: { question: string; answer: string }[] = []
+  const rest: string[] = []
+  for (const block of blocks) {
+    const [first, ...others] = block.split('\n')
+    if (first.endsWith('...') && others.length) {
+      prompts.push({ question: first, answer: others.join(' ').trim() })
+    } else {
+      rest.push(block)
+    }
+  }
+  return { prompts, text: rest.join('\n\n') }
 }
 
 export function toMentorProfile(mentor: ApiMentor): MentorProfile {
   const firstName = mentor.fullName.split(' ')[0]
+  const bioParts = splitBio(mentor.bio ?? '')
   const university = mentor.hostUniversity ?? 'Unknown'
   const universityWords = university.split(' ')
   const universityShort =
@@ -54,15 +78,15 @@ export function toMentorProfile(mentor: ApiMentor): MentorProfile {
     displayName: mentor.displayName ?? firstName,
     firstName,
     country: mentor.homeCountry,
-    flag: countryFlags[mentor.homeCountry] ?? '🌍',
+    flag: flagFor(mentor.homeCountry),
     university,
     universityShort,
     programType: mentor.programType ?? 'Student',
     arrivalYear: mentor.arrivalYear ? String(mentor.arrivalYear) : '—',
     languages: mentor.languages ?? [],
-    interests: [],
-    prompts: [],
-    bio: '',
+    interests: mentor.interests ?? [],
+    prompts: bioParts.prompts,
+    bio: bioParts.text,
     matchScore: Math.round(mentor.matchScore * 100),
   }
 }
@@ -112,4 +136,8 @@ export async function getIncomingRequests(): Promise<IncomingRequest[]> {
 
 export async function respondToMatch(matchId: string, action: 'accept' | 'decline'): Promise<void> {
   await api.patch(`/api/matching/${matchId}/respond`, { action })
+}
+
+export async function endMatch(matchId: string): Promise<void> {
+  await api.post(`/api/matching/${matchId}/end`)
 }

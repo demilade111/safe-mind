@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
-import DashboardNav from '../../dashboard/components/DashboardNav'
-import { SidebarContext, useSidebarState, useSidebar } from '../../../shared/hooks/useSidebar'
+import AppShell from '../../../shared/components/AppShell'
 import { ArrowIcon } from '../../home/components/icons'
 import { useModerationFlags, useResolveModerationFlag } from '../hooks/useAdmin'
 import { type ModerationFlag } from '../api/admin.api'
@@ -40,15 +39,11 @@ function FlagCard({ flag, onResolve }: { flag: ModerationFlag; onResolve: (flagI
 }
 
 function ModerationQueueContent() {
-  const { collapsed } = useSidebar()
   const { data: flags = [], isLoading, isError } = useModerationFlags()
   const resolveFlag = useResolveModerationFlag()
 
   return (
-    <div
-      className="min-h-screen bg-surface transition-all duration-200"
-      style={{ paddingLeft: collapsed ? '64px' : '220px' }}
-    >
+    <div>
       <div className="mx-auto max-w-3xl px-6 py-10">
         <Link
           to="/admin"
@@ -88,13 +83,10 @@ function ModerationQueueContent() {
 }
 
 function ModerationQueuePage() {
-  const sidebarState = useSidebarState()
-
   return (
-    <SidebarContext.Provider value={sidebarState}>
-      <DashboardNav />
+    <AppShell>
       <ModerationQueueContent />
-    </SidebarContext.Provider>
+    </AppShell>
   )
 }
 

@@ -1,12 +1,27 @@
-import { createContext, useContext, useState } from 'react'
+import { create } from 'zustand'
 
-type SidebarCtx = { collapsed: boolean; toggle: () => void }
+const STORAGE_KEY = 'sidebar-collapsed'
 
-export const SidebarContext = createContext<SidebarCtx>({ collapsed: false, toggle: () => {} })
-
-export function useSidebarState(): SidebarCtx {
-  const [collapsed, setCollapsed] = useState(false)
-  return { collapsed, toggle: () => setCollapsed((p) => !p) }
+function readInitial(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
 }
 
-export const useSidebar = () => useContext(SidebarContext)
+type SidebarState = { collapsed: boolean; toggle: () => void }
+
+export const useSidebar = create<SidebarState>((set) => ({
+  collapsed: readInitial(),
+  toggle: () =>
+    set((state) => {
+      const collapsed = !state.collapsed
+      try {
+        localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0')
+      } catch {
+        return { collapsed }
+      }
+      return { collapsed }
+    }),
+}))

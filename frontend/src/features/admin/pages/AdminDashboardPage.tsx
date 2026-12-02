@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
-import DashboardNav from '../../dashboard/components/DashboardNav'
-import { SidebarContext, useSidebarState, useSidebar } from '../../../shared/hooks/useSidebar'
+import AppShell from '../../../shared/components/AppShell'
 import { useWellnessTrends, useActivitySummary } from '../hooks/useAdmin'
 
 function formatDay(iso: string) {
@@ -71,13 +70,9 @@ function ActivitySummary() {
 }
 
 function AdminDashboardContent() {
-  const { collapsed } = useSidebar()
 
   return (
-    <div
-      className="min-h-screen bg-surface transition-all duration-200"
-      style={{ paddingLeft: collapsed ? '64px' : '220px' }}
-    >
+    <div>
       <div className="mx-auto max-w-4xl px-6 py-10">
         <p className="section-label">University admin</p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-ink">Admin Dashboard</h1>
@@ -107,13 +102,10 @@ function AdminDashboardContent() {
 }
 
 function AdminDashboardPage() {
-  const sidebarState = useSidebarState()
-
   return (
-    <SidebarContext.Provider value={sidebarState}>
-      <DashboardNav />
+    <AppShell>
       <AdminDashboardContent />
-    </SidebarContext.Provider>
+    </AppShell>
   )
 }
 

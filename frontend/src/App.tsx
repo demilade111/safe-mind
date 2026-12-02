@@ -10,6 +10,10 @@ import CounselorBrowsePage from './features/counselors/pages/CounselorBrowsePage
 import BookingsPage from './features/bookings/pages/BookingsPage'
 import AdminDashboardPage from './features/admin/pages/AdminDashboardPage'
 import ModerationQueuePage from './features/admin/pages/ModerationQueuePage'
+import WellnessPage from './features/wellness/pages/WellnessPage'
+import NotificationsPage from './features/notifications/pages/NotificationsPage'
+import SettingsPage from './features/settings/pages/SettingsPage'
+import NotFoundPage from './features/home/pages/NotFoundPage'
 import ProtectedRoute from './features/auth/components/ProtectedRoute'
 import RoleProtectedRoute from './features/auth/components/RoleProtectedRoute'
 import { useInitAuth } from './features/auth/hooks/useInitAuth'
@@ -41,6 +45,15 @@ function AppRoutes() {
       <Route path="/chat/:roomId" element={
         <ProtectedRoute><ChatPage /></ProtectedRoute>
       } />
+      <Route path="/wellness" element={
+        <ProtectedRoute><WellnessPage /></ProtectedRoute>
+      } />
+      <Route path="/notifications" element={
+        <ProtectedRoute><NotificationsPage /></ProtectedRoute>
+      } />
+      <Route path="/settings" element={
+        <ProtectedRoute><SettingsPage /></ProtectedRoute>
+      } />
       <Route path="/community" element={
         <ProtectedRoute><CommunityPage /></ProtectedRoute>
       } />
@@ -56,6 +69,7 @@ function AppRoutes() {
       <Route path="/admin/moderation" element={
         <RoleProtectedRoute allowedRoles={['admin']}><ModerationQueuePage /></RoleProtectedRoute>
       } />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
 }
