@@ -1,10 +1,15 @@
-import { eq, and, or, asc } from "drizzle-orm";
+import { eq, and, or, desc } from "drizzle-orm";
 import { db } from "../db";
-import { rooms, messages, matches, profiles } from "../db/schema";
+import { rooms, messages, matches, profiles, Message } from "../db/schema";
 import { AppError } from "../errors/AppError";
+import { messageCipher } from "../lib/crypto";
 
 function displayNameFor(name: string | null): string {
   return name ?? "Anonymous";
+}
+
+function decryptMessage(message: Message): Message {
+  return { ...message, content: messageCipher().decrypt(message.content) };
 }
 
 async function ensureRoom(matchId: string): Promise<string> {
@@ -69,20 +74,22 @@ export async function getHistory(userId: string, roomId: string, limit = 50) {
   const member = await isMember(userId, roomId);
   if (!member) throw new AppError("Not a member of this room", 403);
 
-  return db
+  const recent = await db
     .select()
     .from(messages)
     .where(eq(messages.roomId, roomId))
-    .orderBy(asc(messages.createdAt))
+    .orderBy(desc(messages.createdAt))
     .limit(limit);
+
+  return recent.reverse().map(decryptMessage);
 }
 
 export async function saveMessage(roomId: string, senderId: string, content: string) {
   const [message] = await db
     .insert(messages)
-    .values({ roomId, senderId, content })
+    .values({ roomId, senderId, content: messageCipher().encrypt(content) })
     .returning();
-  return message;
+  return { ...message, content };
 }
 
 export async function getRecipientId(roomId: string, senderId: string): Promise<string | null> {

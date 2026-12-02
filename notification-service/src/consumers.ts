@@ -5,7 +5,7 @@ import * as notificationService from "./services/notification.service";
 const log = createLogger("notification-service");
 
 type MatchAccepted = { recipientId: string; matchId: string };
-type MessageSent = { recipientId: string; roomId: string; preview: string };
+type MessageSent = { recipientId: string; roomId: string };
 
 export async function startConsumers(): Promise<void> {
   await consume(
@@ -28,7 +28,7 @@ export async function startConsumers(): Promise<void> {
           userId: p.recipientId,
           type: "message",
           title: "New message",
-          body: p.preview,
+          body: "You have a new message in your chat.",
           referenceId: p.roomId,
         });
         log.info(`notification created for room ${p.roomId}`);

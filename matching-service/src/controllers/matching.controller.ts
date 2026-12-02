@@ -109,3 +109,18 @@ export async function acceptMatch(req: Request, res: Response) {
     return res.status(500).json({ error: "Internal server error" });
   }
 }
+
+export async function endMatch(req: Request, res: Response) {
+  const { sub } = (req as AuthRequest).user;
+  const { matchId } = req.params;
+  try {
+    const result = await matchingService.endMatch(sub, matchId);
+    return res.status(200).json(result);
+  } catch (err) {
+    if (err instanceof AppError) {
+      return res.status(err.statusCode).json({ error: err.message });
+    }
+    log.error("endMatch error:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+}

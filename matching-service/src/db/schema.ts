@@ -26,6 +26,8 @@ export const profiles = pgTable("profiles", {
   arrivalYear: integer("arrival_year"),
   isAvailableAsMentor: boolean("is_available_as_mentor").default(false).notNull(),
   languages: text("languages").array().notNull(),
+  bio: text("bio"),
+  interests: text("interests").array(),
 });
 
 export const matches = pgTable("matches", {

@@ -36,6 +36,15 @@ export async function markRead(userId: string, id: string) {
   return updated;
 }
 
+export async function markAllRead(userId: string): Promise<number> {
+  const updated = await db
+    .update(notifications)
+    .set({ read: true })
+    .where(and(eq(notifications.userId, userId), eq(notifications.read, false)))
+    .returning({ id: notifications.id });
+  return updated.length;
+}
+
 export async function recordAnalyticsEvent(eventType: string, payload: unknown): Promise<void> {
   await db.insert(analyticsEvents).values({ eventType, payload });
 }

@@ -43,6 +43,17 @@ export async function markRead(req: Request, res: Response) {
   }
 }
 
+export async function markAllRead(req: Request, res: Response) {
+  const { sub } = (req as AuthRequest).user;
+  try {
+    const updated = await notificationService.markAllRead(sub);
+    return res.status(200).json({ updated });
+  } catch (err) {
+    log.error("markAllRead error:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+}
+
 export async function getActivitySummary(_req: Request, res: Response) {
   try {
     const summary = await notificationService.getActivitySummary();

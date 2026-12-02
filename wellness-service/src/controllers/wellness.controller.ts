@@ -4,6 +4,7 @@ import { createLogger } from "@safe-mind/logger";
 import { checkinSchema } from "../validators/wellness.validator";
 import { AppError } from "../errors/AppError";
 import * as wellnessService from "../services/wellness.service";
+import { getCrisisLine as lookupCrisisLine } from "../data/crisisLines";
 
 const log = createLogger("wellness-service");
 
@@ -30,7 +31,9 @@ export async function submitCheckin(req: Request, res: Response) {
 export async function getHistory(req: Request, res: Response) {
   const { sub } = (req as AuthRequest).user;
   try {
-    const history = await wellnessService.getHistory(sub);
+    const requested = Number(req.query.limit);
+    const limit = Number.isInteger(requested) && requested > 0 ? Math.min(requested, 90) : 30;
+    const history = await wellnessService.getHistory(sub, limit);
     return res.status(200).json(history);
   } catch (err) {
     log.error("getHistory error:", err);
@@ -40,7 +43,7 @@ export async function getHistory(req: Request, res: Response) {
 
 export async function getCrisisLine(req: Request, res: Response) {
   const country = String(req.query.country ?? "");
-  const line = wellnessService.getCrisisLine(country);
+  const line = lookupCrisisLine(country);
   return res.status(200).json(line);
 }
 

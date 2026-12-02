@@ -1,43 +1,15 @@
-import { eq, and, ne, inArray, desc } from "drizzle-orm";
+import { eq, and, ne, or, inArray, desc } from "drizzle-orm";
 import { db } from "../db";
 import { profiles, matches, Profile } from "../db/schema";
 import * as cache from "./cache.service";
 import { publish } from "@safe-mind/events";
 import { AppError } from "../errors/AppError";
+import { scoreMatch } from "./score";
 
 const MATCH_TTL = 86400;
 
 function cacheKey(userId: string): string {
   return `match:${userId}`;
-}
-
-function score(student: Profile, mentor: Profile): number {
-  const country = student.homeCountry === mentor.homeCountry ? 0.40 : 0;
-
-  const university =
-    student.hostUniversity &&
-    mentor.hostUniversity &&
-    student.hostUniversity === mentor.hostUniversity
-      ? 0.20
-      : 0;
-
-  const program =
-    student.programType &&
-    mentor.programType &&
-    student.programType === mentor.programType
-      ? 0.20
-      : 0;
-
-  let year = 0.04;
-  if (student.arrivalYear && mentor.arrivalYear) {
-    const diff = Math.abs(student.arrivalYear - mentor.arrivalYear);
-    year = diff === 0 ? 0.20
-         : diff < 3  ? 0.16
-         : diff < 5  ? 0.12
-         : 0.04;
-  }
-
-  return country + university + program + year;
 }
 
 async function runAlgorithm(studentId: string) {
@@ -65,7 +37,7 @@ async function runAlgorithm(studentId: string) {
   }
 
   const best = availableMentors
-    .map(mentor => ({ ...mentor, matchScore: score(student, mentor) }))
+    .map(mentor => ({ ...mentor, matchScore: scoreMatch(student, mentor) }))
     .sort((a, b) => b.matchScore - a.matchScore)[0];
 
   const [match] = await db
@@ -102,7 +74,7 @@ export async function getMentorList(studentId: string) {
     );
 
   return availableMentors
-    .map(mentor => ({ ...mentor, matchScore: score(student, mentor) }))
+    .map(mentor => ({ ...mentor, matchScore: scoreMatch(student, mentor) }))
     .sort((a, b) => b.matchScore - a.matchScore);
 }
 
@@ -125,7 +97,21 @@ export async function selectMentor(studentId: string, mentorId: string) {
 
   if (!student) throw new AppError("Profile not found", 404);
 
-  const matchScore = score(student, mentor);
+  const [duplicate] = await db
+    .select({ id: matches.id })
+    .from(matches)
+    .where(
+      and(
+        eq(matches.studentId, studentId),
+        eq(matches.mentorId, mentorId),
+        inArray(matches.status, ["pending", "accepted"])
+      )
+    )
+    .limit(1);
+
+  if (duplicate) throw new AppError("You already have an active request with this mentor", 409);
+
+  const matchScore = scoreMatch(student, mentor);
 
   const [match] = await db
     .insert(matches)
@@ -280,4 +266,31 @@ export async function acceptMatch(studentId: string) {
 
   await cache.del(cacheKey(studentId));
   return { match: updated, mentor };
+}
+
+export async function endMatch(userId: string, matchId: string) {
+  const [existing] = await db
+    .select()
+    .from(matches)
+    .where(
+      and(
+        eq(matches.id, matchId),
+        or(eq(matches.studentId, userId), eq(matches.mentorId, userId))
+      )
+    )
+    .limit(1);
+
+  if (!existing) throw new AppError("Match not found", 404);
+  if (existing.status !== "pending" && existing.status !== "accepted") {
+    throw new AppError("Match is already closed", 400);
+  }
+
+  const [updated] = await db
+    .update(matches)
+    .set({ status: "ended" })
+    .where(eq(matches.id, matchId))
+    .returning();
+
+  await cache.del(cacheKey(existing.studentId));
+  return updated;
 }

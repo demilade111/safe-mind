@@ -10,6 +10,8 @@ import { publish } from "@safe-mind/events";
 import { runMigrations } from "./db";
 import messagingRouter from "./routes/messaging.routes";
 import * as messagingService from "./services/messaging.service";
+import { messageCipher } from "./lib/crypto";
+import { joinRoomSchema, sendMessageSchema } from "./validators/messaging.validator";
 
 const SERVICE_NAME = "messaging-service";
 const log = createLogger(SERVICE_NAME);
@@ -18,6 +20,7 @@ const PORT = Number(process.env.PORT) || 3005;
 type AuthedSocket = Socket & { userId: string };
 
 async function start(): Promise<void> {
+  messageCipher();
   await withRetry(() => runMigrations());
 
   const app = express();
@@ -49,29 +52,41 @@ async function start(): Promise<void> {
     const userId = (socket as AuthedSocket).userId;
     log.info(`socket connected: ${userId}`);
 
-    socket.on("join", async ({ roomId }: { roomId: string }) => {
-      const member = await messagingService.isMember(userId, roomId);
-      if (!member) return socket.emit("error", "not a member of this room");
-      socket.join(roomId);
-      log.info(`${userId} joined ${roomId}`);
+    socket.on("join", async (payload: unknown) => {
+      const parsed = joinRoomSchema.safeParse(payload);
+      if (!parsed.success) return socket.emit("error", "invalid room");
+
+      try {
+        const member = await messagingService.isMember(userId, parsed.data.roomId);
+        if (!member) return socket.emit("error", "not a member of this room");
+        socket.join(parsed.data.roomId);
+        log.info(`${userId} joined ${parsed.data.roomId}`);
+      } catch (err) {
+        log.error("join error:", err);
+        socket.emit("error", "could not join room");
+      }
     });
 
-    socket.on("message:send", async ({ roomId, content }: { roomId: string; content: string }) => {
-      if (!content?.trim()) return;
+    socket.on("message:send", async (payload: unknown) => {
+      const parsed = sendMessageSchema.safeParse(payload);
+      if (!parsed.success) return socket.emit("error", "message must be 1-2000 characters");
 
-      const member = await messagingService.isMember(userId, roomId);
-      if (!member) return socket.emit("error", "not a member of this room");
+      const { roomId, content } = parsed.data;
 
-      const message = await messagingService.saveMessage(roomId, userId, content.trim());
-      io.to(roomId).emit("message:received", message);
+      try {
+        const member = await messagingService.isMember(userId, roomId);
+        if (!member) return socket.emit("error", "not a member of this room");
 
-      const recipientId = await messagingService.getRecipientId(roomId, userId);
-      if (recipientId) {
-        await publish("message.sent", {
-          recipientId,
-          roomId,
-          preview: message.content.slice(0, 140),
-        });
+        const message = await messagingService.saveMessage(roomId, userId, content);
+        io.to(roomId).emit("message:received", message);
+
+        const recipientId = await messagingService.getRecipientId(roomId, userId);
+        if (recipientId) {
+          await publish("message.sent", { recipientId, roomId });
+        }
+      } catch (err) {
+        log.error("message:send error:", err);
+        socket.emit("error", "message could not be sent");
       }
     });
 
