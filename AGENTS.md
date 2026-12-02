@@ -58,6 +58,8 @@ safe-mind/
 ├── messaging-service/      ← port 3005 (Sprint 5 — anonymous chat)
 ├── wellness-service/       ← port 3006 (Sprint 6 — mood check-in)
 ├── community-service/      ← port 3007 (Sprint 7 — forums)
+├── moderation-service/     ← port 3008 (Sprint 8 — AI moderation)
+├── notification-service/   ← port 3009 (Sprint 9 — notifications, analytics)
 ├── frontend/               ← React + Vite + TypeScript
 └── docker-compose.yml
 ```
@@ -90,6 +92,9 @@ src/
 | `/api/messages/*` | messaging-service:3005 |
 | `/api/wellness/*` | wellness-service:3006 |
 | `/api/community/*` | community-service:3007 |
+| `/api/moderation/*` | moderation-service:3008 |
+| `/api/notifications/*` | notification-service:3009 |
+| `/socket.io/*` | messaging-service:3005 |
 
 ### auth-service
 | Method | Route | Auth | Description |
@@ -115,6 +120,11 @@ src/
 | GET | `/api/matching/my-match` | ✅ | Get current match |
 | POST | `/api/matching/skip` | ✅ | Skip match, request new one |
 | POST | `/api/matching/accept` | ✅ | Accept match |
+| GET | `/api/matching/mentors` | ✅ | Mentors ranked by match score |
+| POST | `/api/matching/select/:mentorId` | ✅ | Request a specific mentor |
+| GET | `/api/matching/incoming` | ✅ | Mentor's pending requests |
+| PATCH | `/api/matching/:matchId/respond` | ✅ | Mentor accepts or declines |
+| POST | `/api/matching/:matchId/end` | ✅ | Either side cancels or ends a match |
 
 ### messaging-service (Sprint 5)
 | Method | Route | Auth | Description |
@@ -124,12 +134,24 @@ src/
 | Socket.io | `message:send` | ✅ | Send message to room |
 | Socket.io | `message:received` | ✅ | Receive message in room |
 
+Messages are encrypted at rest with AES-256-GCM (`messaging-service/src/lib/crypto.ts`, key from `MESSAGE_ENCRYPTION_KEY`). Socket payloads are validated with Zod (max 2000 chars). `message.sent` events carry no message content.
+
 ### wellness-service (Sprint 6)
 | Method | Route | Auth | Description |
 |---|---|---|---|
 | POST | `/api/wellness/checkin` | ✅ | Submit daily mood check-in |
-| GET | `/api/wellness/history` | ✅ | Get mood history |
+| GET | `/api/wellness/history?limit=` | ✅ | Get mood history (default 30, max 90) |
 | GET | `/api/wellness/crisis-lines` | — | Get crisis lines by country |
+| GET | `/api/wellness/admin/trends` | ✅ admin | Anonymized daily mood averages |
+
+### notification-service
+| Method | Route | Auth | Description |
+|---|---|---|---|
+| GET | `/api/notifications/` | ✅ | Own notifications |
+| GET | `/api/notifications/unread` | ✅ | Unread count |
+| PATCH | `/api/notifications/read-all` | ✅ | Mark all as read |
+| PATCH | `/api/notifications/:id/read` | ✅ | Mark one as read |
+| GET | `/api/notifications/analytics/summary` | ✅ admin | Platform activity from Kafka |
 
 ### booking-service (Phase 2)
 | Method | Route | Auth | Description |
@@ -194,7 +216,7 @@ src/
 | message id | uuid PK |
 | room_id | uuid FK |
 | sender_id | uuid |
-| content | text (encrypted) |
+| content | text (AES-256-GCM, `enc:v1:` prefix) |
 | created_at | timestamptz |
 
 ### wellness-service — `checkins`
@@ -276,12 +298,23 @@ curl localhost:3000/healthz/booking
 - **Sprint 1** ✅ — auth (signup, login, JWT)
 - **Sprint 2** ✅ — user profiles
 - **Sprint 3** ✅ — booking service (Phase 2 feature, built early)
-- **Sprint 4** 🔲 — matching-service (peer mentor matching algorithm)
-- **Sprint 5** 🔲 — messaging-service (anonymous real-time chat, Socket.io)
-- **Sprint 6** 🔲 — wellness-service (mood check-in, crisis button data)
-- **Sprint 7** 🔲 — community-service (country-specific forums)
-- **Sprint 8** 🔲 — moderation-service (AI safety for community)
-- **Sprint 9** 🔲 — notifications + RabbitMQ
-- **Sprint 10** 🔲 — DevOps, CI/CD, health checks, structured logs
-- **Sprint 11** 🔲 — Redis, rate limiting, load testing, deployment
-- **Sprint 12** 🔲 — Kafka, event streaming, interview readiness
+- **Sprint 4** ✅ — matching-service (peer mentor matching algorithm)
+- **Sprint 5** ✅ — messaging-service (anonymous real-time chat, Socket.io, encryption at rest)
+- **Sprint 6** ✅ — wellness-service (mood check-in, insights page, crisis button data)
+- **Sprint 7** ✅ — community-service (country-specific forums)
+- **Sprint 8** ✅ — moderation-service (AI safety for community)
+- **Sprint 9** ✅ — notifications + RabbitMQ, notifications inbox
+- **Sprint 10** ✅ — DevOps, CI/CD, health checks, structured logs, unit tests
+- **Sprint 11** 🟡 — Redis rate limiting and match cache done; load testing and production deployment remain
+- **Sprint 12** 🟡 — Kafka check-in analytics done; interview readiness remains
+
+## Testing
+
+`npm test` runs every workspace's `test/*.test.ts` with `node --import tsx --test`. Keep business rules in pure modules (e.g. `matching-service/src/services/score.ts`, `wellness-service/src/data/crisisLines.ts`) so they can be tested without a database.
+
+## Frontend Conventions
+
+- Authenticated pages wrap their content in `shared/components/AppShell` (sidebar on desktop, top bar + bottom tab bar + "More" sheet on mobile)
+- API base URL comes from `VITE_API_URL` via `shared/lib/config.ts`
+- Mood scale and analytics helpers live in `features/wellness/utils/mood.ts`
+- Profile option lists live in `features/auth/data/profileOptions.ts`
