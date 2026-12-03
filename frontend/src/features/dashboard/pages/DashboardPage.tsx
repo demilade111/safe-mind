@@ -1,14 +1,14 @@
 import { useNavigate, Link } from 'react-router-dom'
-import AppShell from '../../../shared/components/AppShell'
+import AppShell from '@/layout/AppShell'
 import DashboardHeader from '../components/DashboardHeader'
 import StatsRow from '../components/StatsRow'
-import MoodCheckIn from '../components/MoodCheckIn'
+import { MoodCheckIn } from '@/features/wellness'
 import QuickActions from '../components/QuickActions'
 import MentorPreview from '../components/MentorPreview'
 import IncomingRequests from '../components/IncomingRequests'
-import useCrisisModal from '../hooks/useCrisisModal'
-import { ShieldIcon, ChatIcon } from '../../home/components/icons'
-import useAuthStore from '../../auth/store/authStore'
+import { useCrisisModal } from '@/features/crisis'
+import { ShieldIcon, ChatIcon } from '@/shared/ui/icons'
+import { useAuthStore } from '@/features/auth'
 
 function CrisisCard() {
   const navigate = useNavigate()

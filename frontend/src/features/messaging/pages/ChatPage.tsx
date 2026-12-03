@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import AppShell from '../../../shared/components/AppShell'
-import { SendIcon } from '../../matching/components/MatchingUi'
-import { getAvatarColor, getInitials } from '../../matching/components/avatar.utils'
-import useAuthStore from '../../auth/store/authStore'
+import AppShell from '@/layout/AppShell'
+import { SendIcon } from '@/shared/ui/icons'
+import { getAvatarColor, getInitials } from '@/shared/lib/avatar'
+import { useAuthStore } from '@/features/auth'
 import { MAX_MESSAGE_LENGTH, useChatRoom, useRooms } from '../hooks/useMessaging'
 import type { RoomView } from '../api/messaging.api'
 

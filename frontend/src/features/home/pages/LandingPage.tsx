@@ -1,10 +1,10 @@
-import heroImage from "../../../assets/safe-mind-peer-support.webp"
+import heroImage from "@/assets/safe-mind-peer-support.webp"
 import Features from "../components/Features"
 import Footer from "../components/Footer"
 import Hero from "../components/Hero"
 import HowItWorks from "../components/HowItWorks"
 import Navbar from "../components/Navbar"
-import { ArrowIcon } from "../components/icons"
+import { ArrowIcon } from "@/shared/ui/icons"
 
 function LandingPage() {
   return (

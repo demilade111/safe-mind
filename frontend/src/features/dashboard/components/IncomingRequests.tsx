@@ -1,8 +1,7 @@
 import { Link } from 'react-router-dom'
-import { MentorAvatar } from '../../matching/components/MatchingUi'
-import { ArrowIcon } from '../../home/components/icons'
-import { useIncomingRequests, useRespondToMatch } from '../../matching/hooks/useMatching'
-import { type IncomingRequest } from '../../matching/api/matching.api'
+import { Avatar } from '@/shared/ui/Avatar'
+import { ArrowIcon } from '@/shared/ui/icons'
+import { useIncomingRequests, useRespondToMatch, type IncomingRequest } from '@/features/matching'
 
 const countryFlags: Record<string, string> = {
   Nigeria: '🇳🇬', India: '🇮🇳', Brazil: '🇧🇷', Ghana: '🇬🇭',
@@ -19,7 +18,7 @@ function RequestCard({ request, onRespond }: { request: IncomingRequest; onRespo
 
   return (
     <div className="group flex items-center gap-4 rounded-2xl border border-primary/10 bg-white p-4 transition hover:border-primary/20 hover:shadow-[0_8px_30px_-12px_rgba(22,59,48,0.2)]">
-      <MentorAvatar name={student.fullName} size="lg" />
+      <Avatar name={student.fullName} size="lg" />
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">

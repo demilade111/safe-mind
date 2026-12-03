@@ -1,4 +1,4 @@
-import { LogoMark } from "./LogoMark"
+import { LogoMark } from "@/shared/ui/LogoMark"
 
 function Navbar() {
   return (

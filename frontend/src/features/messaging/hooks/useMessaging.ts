@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { io, Socket } from 'socket.io-client'
-import { getToken } from '../../../shared/hooks/useToken'
-import { API_URL } from '../../../shared/lib/config'
+import { getToken } from '@/shared/lib/token'
+import { API_URL } from '@/shared/lib/config'
 import { getHistory, getRooms, type ChatMessage } from '../api/messaging.api'
 
 export const MAX_MESSAGE_LENGTH = 2000

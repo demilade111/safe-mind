@@ -1,4 +1,4 @@
-import { ChatIcon, GlobeIcon, LocationIcon, MoodIcon, ShieldIcon } from "./icons"
+import { ChatIcon, GlobeIcon, LocationIcon, MoodIcon, ShieldIcon } from "@/shared/ui/icons"
 
 const moodOptions = ["Very low", "Low", "Okay", "Good", "Great"]
 

@@ -1,7 +1,7 @@
-import AppShell from '../../../shared/components/AppShell'
+import AppShell from '@/layout/AppShell'
 import { Link } from 'react-router-dom'
 import { useBookings, useCancelBooking } from '../hooks/useBookings'
-import { useCounselors } from '../../counselors/hooks/useCounselors'
+import { useCounselors } from '@/features/counselors'
 import { type Booking } from '../api/bookings.api'
 
 function formatScheduledAt(iso: string) {

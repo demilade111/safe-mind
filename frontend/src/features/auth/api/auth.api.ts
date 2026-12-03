@@ -1,5 +1,7 @@
-import api from '../../../shared/lib/axios'
-import type { Profile } from '../store/authStore'
+import api from '@/shared/lib/axios'
+import type { Profile, User } from '../store/authStore'
+
+type AuthResponse = { user: User; token: string }
 
 type ApiProfile = {
   fullName: string
@@ -29,18 +31,18 @@ export function toStoreProfile(data: ApiProfile): Profile {
   }
 }
 
-export async function login(email: string, password: string) {
-  const response = await api.post('/api/auth/login', { email, password })
+export async function login(email: string, password: string): Promise<AuthResponse> {
+  const response = await api.post<AuthResponse>('/api/auth/login', { email, password })
   return response.data
 }
 
-export async function signup(email: string, password: string, role: string) {
-  const response = await api.post('/api/auth/signup', { email, password, role })
+export async function signup(email: string, password: string, role: string): Promise<AuthResponse> {
+  const response = await api.post<AuthResponse>('/api/auth/signup', { email, password, role })
   return response.data
 }
 
-export async function getMe() {
-  const response = await api.get('/api/auth/me')
+export async function getMe(): Promise<User> {
+  const response = await api.get<User>('/api/auth/me')
   return response.data
 }
 

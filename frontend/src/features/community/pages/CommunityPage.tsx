@@ -1,5 +1,5 @@
-import AppShell from '../../../shared/components/AppShell'
-import useAuthStore from '../../auth/store/authStore'
+import AppShell from '@/layout/AppShell'
+import { useAuthStore } from '@/features/auth'
 import { useFeed } from '../hooks/useCommunity'
 import PostComposer from '../components/PostComposer'
 import PostCard from '../components/PostCard'

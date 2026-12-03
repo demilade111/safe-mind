@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import AppShell from '../../../shared/components/AppShell'
+import AppShell from '@/layout/AppShell'
 import { useWellnessTrends, useActivitySummary } from '../hooks/useAdmin'
 
 function formatDay(iso: string) {

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { ComponentType } from 'react'
-import { ChatIcon, StudentIcon, MoodIcon, CounselorIcon } from '../../home/components/icons'
-import useAuthStore from '../../auth/store/authStore'
+import { ChatIcon, StudentIcon, MoodIcon, CounselorIcon } from '@/shared/ui/icons'
+import { useAuthStore } from '@/features/auth'
 
 type Action = { title: string; Icon: ComponentType<{ className?: string }>; href: string }
 

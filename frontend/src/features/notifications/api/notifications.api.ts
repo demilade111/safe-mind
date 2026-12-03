@@ -1,4 +1,4 @@
-import api from '../../../shared/lib/axios'
+import api from '@/shared/lib/axios'
 
 export type NotificationType = 'match' | 'message' | 'booking' | 'crisis' | 'system'
 

@@ -1,5 +1,5 @@
-import { ArrowIcon, GlobeIcon, MentorIcon, StudentIcon } from '../../home/components/icons'
-import useAuthStore from '../../auth/store/authStore'
+import { ArrowIcon, GlobeIcon, MentorIcon, StudentIcon } from '@/shared/ui/icons'
+import { useAuthStore } from '@/features/auth'
 
 function MatchCard() {
   const user = useAuthStore((state) => state.user)

@@ -1,5 +1,5 @@
-import heroImage from "../../../assets/safe-mind-peer-support.webp"
-import { ArrowIcon, CheckIcon, ChatIcon, GlobeIcon, MoodIcon } from "./icons"
+import heroImage from "@/assets/safe-mind-peer-support.webp"
+import { ArrowIcon, CheckIcon, ChatIcon, GlobeIcon, MoodIcon } from "@/shared/ui/icons"
 
 const matchDetails = [
   { label: "Home country", value: "Nigeria", score: "40%" },

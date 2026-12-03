@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { type MentorProfile } from '../types'
-import { MentorAvatar, CloseIcon } from './MatchingUi'
-import { CheckIcon } from '../../home/components/icons'
+import { Avatar } from '@/shared/ui/Avatar'
+import { CloseIcon, CheckIcon } from '@/shared/ui/icons'
 
 function ScoreBadge({ score }: { score: number }) {
   const style =
@@ -68,7 +68,7 @@ function MentorProfileModal({ mentor, onClose, onMatch, onSkip }: Props) {
 
         <div className="overflow-y-auto">
           <div className="flex flex-col items-center bg-gradient-to-b from-[#d8efe6] to-surface px-6 pb-8 pt-10">
-            <MentorAvatar name={mentor.fullName} size="xl" />
+            <Avatar name={mentor.fullName} size="xl" />
 
             <div className="mt-4 text-center">
               <h2 className="text-2xl font-bold text-ink">{mentor.fullName}</h2>

@@ -1,4 +1,4 @@
-import { ArrowIcon, ChatIcon, GlobeIcon, MoodIcon } from "./icons"
+import { ArrowIcon, ChatIcon, GlobeIcon, MoodIcon } from "@/shared/ui/icons"
 
 const steps = [
   {

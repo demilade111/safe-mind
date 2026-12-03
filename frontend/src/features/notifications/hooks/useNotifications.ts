@@ -5,7 +5,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from '../api/notifications.api'
-import useAuthStore from '../../auth/store/authStore'
+import { useAuthStore } from '@/features/auth'
 
 export const NOTIFICATIONS_KEY = ['notifications']
 export const UNREAD_KEY = ['notifications', 'unread']

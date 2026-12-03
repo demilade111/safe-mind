@@ -1,11 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { type MentorProfile } from '../../matching/types'
-import { MentorAvatar } from '../../matching/components/MatchingUi'
-import { ArrowIcon, CheckIcon } from '../../home/components/icons'
-import MatchConfirmModal from '../../matching/components/MatchConfirmModal'
-import MentorProfileModal from '../../matching/components/MentorProfileModal'
-import { useMentors, useSelectMentor, useMyMatch } from '../../matching/hooks/useMatching'
+import { type MentorProfile, MatchConfirmModal, MentorProfileModal, useMentors, useSelectMentor, useMyMatch } from '@/features/matching'
+import { Avatar } from '@/shared/ui/Avatar'
+import { ArrowIcon, CheckIcon } from '@/shared/ui/icons'
 
 function MentorCard({
   mentor,
@@ -25,7 +22,7 @@ function MentorCard({
       className="group flex cursor-pointer items-center gap-4 rounded-2xl border border-primary/10 bg-white p-4 transition hover:border-primary/20 hover:shadow-[0_8px_30px_-12px_rgba(22,59,48,0.2)]"
       onClick={() => onView(mentor)}
     >
-      <MentorAvatar name={mentor.fullName} size="lg" />
+      <Avatar name={mentor.fullName} size="lg" />
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">

@@ -1,17 +1,17 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LogoMark } from '../../home/components/LogoMark'
-import { ArrowIcon } from '../../home/components/icons'
-import { MentorAvatar } from '../../matching/components/MatchingUi'
+import { LogoMark } from '@/shared/ui/LogoMark'
+import { ArrowIcon } from '@/shared/ui/icons'
+import { Avatar } from '@/shared/ui/Avatar'
 import { useCounselors } from '../hooks/useCounselors'
 import { type Counselor } from '../api/counselors.api'
-import BookSessionModal from '../../bookings/components/BookSessionModal'
+import { BookSessionModal } from '@/features/bookings'
 
 function CounselorCard({ counselor, onBook }: { counselor: Counselor; onBook: (counselor: Counselor) => void }) {
   return (
     <article className="flex flex-col overflow-hidden rounded-3xl border border-primary/10 bg-white shadow-sm">
       <div className="flex flex-col items-center bg-gradient-to-b from-[#e8f5f0] to-white px-6 pb-6 pt-8">
-        <MentorAvatar name={counselor.fullName} size="xl" />
+        <Avatar name={counselor.fullName} size="xl" />
         <div className="mt-4 text-center">
           <h2 className="text-lg font-bold text-ink">{counselor.fullName}</h2>
           <p className="mt-0.5 text-sm text-ink-muted">

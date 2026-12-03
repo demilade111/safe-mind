@@ -1,12 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
-import AppShell from '../../../shared/components/AppShell'
-import PageHeader from '../../../shared/components/PageHeader'
-import { apiErrorMessage } from '../../../shared/lib/axios'
-import useAuthStore, { type Profile } from '../../auth/store/authStore'
-import { deleteProfile, updateProfile } from '../../auth/api/auth.api'
-import { ARRIVAL_YEARS, COUNTRIES, INTEREST_CATEGORIES, LANGUAGES, PROGRAM_TYPES } from '../../auth/data/profileOptions'
+import AppShell from '@/layout/AppShell'
+import PageHeader from '@/shared/ui/PageHeader'
+import { apiErrorMessage } from '@/shared/lib/axios'
+import { useAuthStore, type Profile, deleteProfile, updateProfile } from '@/features/auth'
+import { ARRIVAL_YEARS, COUNTRIES, INTEREST_CATEGORIES, LANGUAGES, PROGRAM_TYPES } from '@/shared/lib/profileOptions'
 
 const ROLE_LABEL = {
   student: 'Student',

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { LogoMark } from '../components/LogoMark'
+import { LogoMark } from '@/shared/ui/LogoMark'
 
 function NotFoundPage() {
   return (

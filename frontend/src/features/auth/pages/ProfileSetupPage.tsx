@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
-import { LogoMark } from '../../home/components/LogoMark'
+import { LogoMark } from '@/shared/ui/LogoMark'
 import { createProfile } from '../api/auth.api'
 import useAuthStore from '../store/authStore'
-import { ARRIVAL_YEARS, COUNTRIES, INTEREST_CATEGORIES, LANGUAGES } from '../data/profileOptions'
+import { ARRIVAL_YEARS, COUNTRIES, INTEREST_CATEGORIES, LANGUAGES } from '@/shared/lib/profileOptions'
 
 const PROMPTS = [
   'The hardest part of moving abroad was...',

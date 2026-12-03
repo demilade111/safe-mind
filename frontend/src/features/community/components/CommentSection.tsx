@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useComments, useAddComment } from '../hooks/useCommunity'
-import useAuthStore from '../../auth/store/authStore'
+import { useAuthStore } from '@/features/auth'
 
 function timeAgo(iso: string) {
   const diff = Date.now() - new Date(iso).getTime()

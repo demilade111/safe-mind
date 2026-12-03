@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LogoMark } from '../../home/components/LogoMark'
+import { LogoMark } from '@/shared/ui/LogoMark'
 import { type MentorProfile } from '../types'
-import { MentorAvatar, CloseIcon } from '../components/MatchingUi'
-import { CheckIcon, ArrowIcon } from '../../home/components/icons'
+import { Avatar } from '@/shared/ui/Avatar'
+import { CloseIcon, CheckIcon, ArrowIcon } from '@/shared/ui/icons'
 import MentorProfileModal from '../components/MentorProfileModal'
 import MatchConfirmModal from '../components/MatchConfirmModal'
 import { useMentors, useSelectMentor, useMyMatch } from '../hooks/useMatching'
@@ -45,7 +45,7 @@ function MentorCard({
       onClick={() => onView(mentor)}
     >
       <div className="relative flex flex-col items-center bg-gradient-to-b from-[#e8f5f0] to-white px-6 pb-6 pt-8">
-        <MentorAvatar name={mentor.fullName} size="xl" />
+        <Avatar name={mentor.fullName} size="xl" />
 
         <div className="mt-4 text-center">
           <h2 className="text-lg font-bold text-ink">{mentor.fullName}</h2>

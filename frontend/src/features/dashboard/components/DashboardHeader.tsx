@@ -1,4 +1,4 @@
-import useAuthStore from '../../auth/store/authStore'
+import { useAuthStore } from '@/features/auth'
 
 function getGreeting() {
   const h = new Date().getHours()

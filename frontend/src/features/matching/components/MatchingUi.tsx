@@ -1,5 +1,3 @@
-import { getInitials, getAvatarColor } from './avatar.utils'
-
 type MatchScoreRingProps = {
   score: number
   size?: number
@@ -43,47 +41,5 @@ export function MatchScoreRing({ score, size = 112 }: MatchScoreRingProps) {
         </span>
       </div>
     </div>
-  )
-}
-
-type MentorAvatarProps = {
-  name: string
-  size?: 'md' | 'lg' | 'xl'
-}
-
-const sizeClasses = {
-  md: 'h-12 w-12 text-sm',
-  lg: 'h-16 w-16 text-lg',
-  xl: 'h-24 w-24 text-2xl',
-}
-
-export function MentorAvatar({ name, size = 'lg' }: MentorAvatarProps) {
-  return (
-    <div
-      className={`flex shrink-0 items-center justify-center rounded-full font-bold shadow-sm ${sizeClasses[size]} ${getAvatarColor(name)}`}
-    >
-      {getInitials(name)}
-    </div>
-  )
-}
-
-export function CloseIcon({ className = 'h-5 w-5' }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-export function SendIcon({ className = 'h-5 w-5' }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <path
-        d="m4 10 12-5-5 5 5 5-12-5Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-    </svg>
   )
 }

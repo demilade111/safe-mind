@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import AppShell from '../../../shared/components/AppShell'
-import PageHeader from '../../../shared/components/PageHeader'
-import { EmptyState, ErrorState, Spinner } from '../../../shared/components/States'
+import AppShell from '@/layout/AppShell'
+import PageHeader from '@/shared/ui/PageHeader'
+import { EmptyState, ErrorState, Spinner } from '@/shared/ui/States'
 import { useMarkAllRead, useMarkRead, useNotifications } from '../hooks/useNotifications'
 import type { AppNotification, NotificationType } from '../api/notifications.api'
 

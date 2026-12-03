@@ -1,7 +1,7 @@
-import useAuthStore from '../../auth/store/authStore'
-import { useCrisisLine } from '../../wellness/hooks/useWellness'
+import { useAuthStore } from '@/features/auth'
+import { useCrisisLine } from '@/features/wellness'
 import useCrisisModal from '../hooks/useCrisisModal'
-import { ShieldIcon } from '../../home/components/icons'
+import { ShieldIcon } from '@/shared/ui/icons'
 
 function CrisisResourcesModal() {
   const isOpen = useCrisisModal((s) => s.isOpen)

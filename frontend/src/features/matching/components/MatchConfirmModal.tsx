@@ -1,5 +1,5 @@
 import { type MentorProfile } from '../types'
-import { MentorAvatar } from './MatchingUi'
+import { Avatar } from '@/shared/ui/Avatar'
 
 type Props = {
   mentor: MentorProfile
@@ -18,7 +18,7 @@ function MatchConfirmModal({ mentor, onConfirm, onCancel }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex flex-col items-center text-center">
-          <MentorAvatar name={mentor.fullName} size="xl" />
+          <Avatar name={mentor.fullName} size="xl" />
           <h2 className="mt-4 text-xl font-bold text-ink">Match with {mentor.firstName}?</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
             You&apos;re about to connect with{' '}

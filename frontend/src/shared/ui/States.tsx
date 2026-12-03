@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 
-export function Spinner() {
+export function Spinner({ label }: { label?: string }) {
   return (
-    <div className="flex justify-center py-16" role="status" aria-label="Loading">
+    <div className="flex flex-col items-center justify-center gap-3 py-16" role="status" aria-label={label ?? 'Loading'}>
       <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      {label && <p className="text-sm font-medium text-ink-muted">{label}</p>}
     </div>
   )
 }

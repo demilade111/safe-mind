@@ -1,11 +1,11 @@
 import { useState, type ComponentType } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { LogoMark } from '../../home/components/LogoMark'
-import { ChatIcon, StudentIcon, ShieldIcon, MoodIcon } from '../../home/components/icons'
-import useAuthStore, { type User } from '../../auth/store/authStore'
-import { useSidebar } from '../../../shared/hooks/useSidebar'
-import { useUnreadCount } from '../../notifications/hooks/useNotifications'
-import useCrisisModal from '../hooks/useCrisisModal'
+import { LogoMark } from '@/shared/ui/LogoMark'
+import { ChatIcon, StudentIcon, ShieldIcon, MoodIcon } from '@/shared/ui/icons'
+import { useAuthStore, type User } from '@/features/auth'
+import { useSidebar } from '@/layout/useSidebar'
+import { useUnreadCount } from '@/features/notifications'
+import { useCrisisModal } from '@/features/crisis'
 
 function getInitials(name: string) {
   return name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()

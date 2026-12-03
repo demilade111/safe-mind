@@ -1,4 +1,4 @@
-import api from '../../../shared/lib/axios'
+import api from '@/shared/lib/axios'
 import { type MentorProfile } from '../types'
 
 export type ApiMentor = {

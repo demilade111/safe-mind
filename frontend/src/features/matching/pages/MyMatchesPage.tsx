@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import AppShell from '../../../shared/components/AppShell'
+import AppShell from '@/layout/AppShell'
 import { type MentorProfile } from '../types'
-import { MentorAvatar } from '../components/MatchingUi'
-import { ArrowIcon } from '../../home/components/icons'
+import { Avatar } from '@/shared/ui/Avatar'
+import { ArrowIcon } from '@/shared/ui/icons'
 import { useEndMatch, useMyMatch } from '../hooks/useMatching'
 import { toMentorProfile } from '../api/matching.api'
-import { useRooms } from '../../messaging/hooks/useMessaging'
+import { useRooms } from '@/features/messaging'
 
 function MatchCard({ mentor, status, matchId, roomId, onEnd, ending }: {
   mentor: MentorProfile
@@ -21,7 +21,7 @@ function MatchCard({ mentor, status, matchId, roomId, onEnd, ending }: {
   return (
     <div className="rounded-2xl border border-primary/10 bg-white p-5 shadow-sm">
       <div className="flex items-center gap-4">
-        <MentorAvatar name={mentor.fullName} size="lg" />
+        <Avatar name={mentor.fullName} size="lg" />
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">

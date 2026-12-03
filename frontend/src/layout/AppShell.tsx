@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import DashboardNav from '../../features/dashboard/components/DashboardNav'
-import { useSidebar } from '../hooks/useSidebar'
+import DashboardNav from '@/layout/AppNav'
+import { useSidebar } from '@/layout/useSidebar'
 
 function AppShell({ children, fullHeight = false }: { children: ReactNode; fullHeight?: boolean }) {
   const collapsed = useSidebar((s) => s.collapsed)

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
-import AppShell from '../../../shared/components/AppShell'
-import { ArrowIcon } from '../../home/components/icons'
+import AppShell from '@/layout/AppShell'
+import { ArrowIcon } from '@/shared/ui/icons'
 import { useModerationFlags, useResolveModerationFlag } from '../hooks/useAdmin'
 import { type ModerationFlag } from '../api/admin.api'
 

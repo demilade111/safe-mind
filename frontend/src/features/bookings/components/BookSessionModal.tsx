@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { type Counselor } from '../../counselors/api/counselors.api'
+import { type Counselor } from '@/features/counselors'
 import { useCreateBooking } from '../hooks/useBookings'
 
 type Props = {

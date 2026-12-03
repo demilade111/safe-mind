@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MoodIcon } from '../../home/components/icons'
-import { useSubmitCheckin, useCheckinHistory } from '../../wellness/hooks/useWellness'
-import { MOODS, hasCheckedInToday, moodFor } from '../../wellness/utils/mood'
-import { apiErrorMessage } from '../../../shared/lib/axios'
+import { MoodIcon } from '@/shared/ui/icons'
+import { useSubmitCheckin, useCheckinHistory } from '../hooks/useWellness'
+import { MOODS, hasCheckedInToday, moodFor } from '../utils/mood'
+import { apiErrorMessage } from '@/shared/lib/axios'
 
 function MoodCheckIn({ compact = false }: { compact?: boolean }) {
   const [selectedMood, setSelectedMood] = useState<number | null>(null)

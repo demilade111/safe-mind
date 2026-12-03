@@ -1,9 +1,14 @@
 import { create } from 'zustand'
+import { clearToken, getToken, setToken } from '@/shared/lib/token'
+
+export type Role = 'student' | 'peer_mentor' | 'counselor' | 'admin'
+
+export type AuthStatus = 'checking' | 'authenticated' | 'anonymous'
 
 export interface User {
   id: string
   email: string
-  role: 'student' | 'peer_mentor' | 'counselor' | 'admin'
+  role: Role
 }
 
 export interface Profile {
@@ -20,28 +25,32 @@ export interface Profile {
 }
 
 interface AuthState {
+  status: AuthStatus
   user: User | null
   token: string | null
   profile: Profile | null
   setAuth: (user: User, token: string) => void
-  setProfile: (profile: Profile) => void
+  setProfile: (profile: Profile | null) => void
   clearAuth: () => void
 }
 
+const initialToken = getToken()
+
 const useAuthStore = create<AuthState>((set) => ({
+  status: initialToken ? 'checking' : 'anonymous',
   user: null,
-  token: null,
+  token: initialToken,
   profile: null,
   setAuth: (user, token) => {
-    localStorage.setItem('token', token)
-    set({ user, token })
+    setToken(token)
+    set({ user, token, status: 'authenticated' })
   },
   setProfile: (profile) => {
     set({ profile })
   },
   clearAuth: () => {
-    localStorage.removeItem('token')
-    set({ user: null, token: null, profile: null })
+    clearToken()
+    set({ user: null, token: null, profile: null, status: 'anonymous' })
   },
 }))
 

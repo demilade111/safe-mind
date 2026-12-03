@@ -1,8 +1,7 @@
-import useAuthStore from '../../auth/store/authStore'
-import { useCheckinHistory } from '../../wellness/hooks/useWellness'
-import { currentStreak } from '../../wellness/utils/mood'
-import { useMyMatch, useIncomingRequests } from '../../matching/hooks/useMatching'
-import { useRooms } from '../../messaging/hooks/useMessaging'
+import { useAuthStore } from '@/features/auth'
+import { useCheckinHistory, currentStreak } from '@/features/wellness'
+import { useMyMatch, useIncomingRequests } from '@/features/matching'
+import { useRooms } from '@/features/messaging'
 
 function StatCard({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
