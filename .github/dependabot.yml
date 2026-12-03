@@ -1,0 +1,16 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      frontend:
+        patterns: ["react*", "@tanstack/*", "vite*", "@vitejs/*", "tailwindcss", "@tailwindcss/*", "eslint*", "typescript-eslint"]
+      backend:
+        patterns: ["express", "drizzle-*", "pg", "zod", "ioredis", "socket.io*", "amqplib", "kafkajs"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

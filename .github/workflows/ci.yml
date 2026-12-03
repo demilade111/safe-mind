@@ -5,74 +5,147 @@ on:
     branches: [master]
   pull_request:
 
-# If you push twice quickly, cancel the older run — don't waste CI minutes.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
-  # ───── CI: is the code good? (runs on every push and PR) ─────
-  build:
-    name: Typecheck & build
+  backend:
+    name: Backend · typecheck & test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: npm ci
+      - name: Typecheck services
+        run: |
+          for ws in auth-service user-service booking-service matching-service messaging-service \
+            wellness-service community-service moderation-service notification-service shared/verifyToken; do
+            npm run build -w "$ws"
+          done
+      - name: Unit tests
+        run: |
+          for ws in shared/http shared/logger shared/verifyToken matching-service messaging-service \
+            wellness-service community-service; do
+            npm test -w "$ws"
+          done
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build all services (also typechecks)
-        run: npm run build --workspaces --if-present
-
-      - name: Run tests
-        run: npm test --workspaces --if-present
-
-  lint:
-    name: Lint frontend
+  frontend:
+    name: Frontend · lint, test & build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: npm ci
+      - run: npm run lint -w frontend
+      - run: npm test -w frontend
+      - run: npm run build -w frontend
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 7
 
-      - name: Install dependencies
-        run: npm ci
+  infra:
+    name: Infra · validate config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker compose
+        run: docker compose --env-file .env.example config --quiet
+      - name: Validate Caddyfile
+        run: |
+          docker run --rm -v "$PWD/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
-      - name: Lint
-        run: npm run lint --workspace frontend
-
-  # ───── CD: ship it (only after CI passes, only on master) ─────
-  deploy:
-    name: Build & push images
-    needs: [build, lint]
-    if: github.ref == 'refs/heads/master'
+  images:
+    name: Image · ${{ matrix.name }}
+    needs: [backend, frontend, infra]
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        service: [auth, user, booking, matching, wellness, community, moderation, messaging, notification]
+        include:
+          - { name: auth, dockerfile: docker/service.Dockerfile, service: auth-service }
+          - { name: user, dockerfile: docker/service.Dockerfile, service: user-service }
+          - { name: booking, dockerfile: docker/service.Dockerfile, service: booking-service }
+          - { name: matching, dockerfile: docker/service.Dockerfile, service: matching-service }
+          - { name: messaging, dockerfile: docker/service.Dockerfile, service: messaging-service }
+          - { name: wellness, dockerfile: docker/service.Dockerfile, service: wellness-service }
+          - { name: community, dockerfile: docker/service.Dockerfile, service: community-service }
+          - { name: moderation, dockerfile: docker/service.Dockerfile, service: moderation-service }
+          - { name: notification, dockerfile: docker/service.Dockerfile, service: notification-service }
+          - { name: frontend, dockerfile: frontend/Dockerfile, service: frontend }
+    env:
+      PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && secrets.DOCKERHUB_USERNAME != '' }}
     steps:
       - uses: actions/checkout@v4
-
+      - uses: docker/setup-buildx-action@v3
       - name: Log in to Docker Hub
+        if: env.PUBLISH == 'true'
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Build & push ${{ matrix.service }}
-        uses: docker/build-push-action@v5
+      - name: Build${{ env.PUBLISH == 'true' && ' & push' || '' }}
+        uses: docker/build-push-action@v6
         with:
           context: .
-          file: ./${{ matrix.service }}-service/Dockerfile
-          push: true
+          file: ${{ matrix.dockerfile }}
+          target: prod
+          build-args: |
+            SERVICE=${{ matrix.service }}
+            VITE_API_URL=${{ vars.VITE_API_URL || 'http://localhost:3000' }}
+          push: ${{ env.PUBLISH == 'true' }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/safemind-${{ matrix.service }}:${{ github.sha }}
-            ${{ secrets.DOCKERHUB_USERNAME }}/safemind-${{ matrix.service }}:latest
+            ${{ secrets.DOCKERHUB_USERNAME || 'safemind' }}/safemind-${{ matrix.name }}:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME || 'safemind' }}/safemind-${{ matrix.name }}:latest
+
+  smoke:
+    name: Smoke · full stack through the gateway
+    needs: [infra]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare env
+        run: cp .env.example .env
+      - name: Start stack
+        run: docker compose up -d --build --wait --wait-timeout 600
+      - name: Check every service through Caddy
+        run: |
+          curl -fsS localhost:3000/health
+          for svc in auth user booking matching messaging wellness community moderation notification; do
+            echo "checking $svc"
+            curl -fsS "localhost:3000/healthz/$svc"
+          done
+      - name: Sign up, create a profile and check in
+        run: |
+          set -euo pipefail
+          EMAIL="ci-$(date +%s)@example.com"
+          TOKEN=$(curl -fsS -X POST localhost:3000/api/auth/signup -H 'content-type: application/json' \
+            -d "{\"email\":\"$EMAIL\",\"password\":\"password123\",\"role\":\"student\"}" | jq -r .token)
+          AUTH="authorization: Bearer $TOKEN"
+          curl -fsS -X POST localhost:3000/api/users/profile -H "$AUTH" -H 'content-type: application/json' \
+            -d '{"fullName":"CI Student","homeCountry":"Nigeria","languages":["English"]}'
+          curl -fsS -X POST localhost:3000/api/wellness/checkin -H "$AUTH" -H 'content-type: application/json' \
+            -d '{"moodScore":4}'
+          curl -fsS localhost:3000/api/wellness/history -H "$AUTH" | jq 'length'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:3000/api/moderation/check)" = "404"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 80
+      - name: Stop stack
+        if: always()
+        run: docker compose down -v
