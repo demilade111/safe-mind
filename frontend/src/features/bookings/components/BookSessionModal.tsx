@@ -35,7 +35,7 @@ function BookSessionModal({ counselor, onClose }: Props) {
           </p>
         </div>
 
-        <label className="mt-6 block text-xs font-bold uppercase tracking-widest text-ink-muted">
+        <label className="mt-6 block text-xs font-semibold text-ink-muted">
           Date and time
         </label>
         <input

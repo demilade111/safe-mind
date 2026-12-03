@@ -6,7 +6,7 @@ import { useRooms } from '@/features/messaging'
 function StatCard({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1 rounded-2xl border border-primary/10 bg-white px-3 py-3 sm:px-4">
-      <p className="text-[10px] font-bold uppercase leading-tight tracking-wider text-ink-muted sm:tracking-widest">{label}</p>
+      <p className="text-xs font-semibold leading-tight text-ink-muted">{label}</p>
       <p className="text-base font-bold leading-tight text-ink sm:text-xl">{value}</p>
       <p className="text-[11px] leading-snug text-ink-muted sm:text-xs">{sub}</p>
     </div>

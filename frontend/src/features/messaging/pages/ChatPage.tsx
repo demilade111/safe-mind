@@ -126,7 +126,7 @@ function Conversation({ room, onBackHref }: { room: RoomView; onBackHref: string
             return (
               <div key={message.id}>
                 {newDay && (
-                  <p className="my-4 text-center text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+                  <p className="my-4 text-center text-xs font-semibold text-ink-muted">
                     {formatDay(message.createdAt)}
                   </p>
                 )}

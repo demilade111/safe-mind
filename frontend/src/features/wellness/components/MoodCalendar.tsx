@@ -18,7 +18,7 @@ function MoodCalendar({ history, weeks = 5 }: { history: Checkin[]; weeks?: numb
 
       <div className="mt-5 grid grid-cols-7 gap-1.5 sm:gap-2">
         {WEEKDAYS.map((day) => (
-          <p key={day} className="text-center text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+          <p key={day} className="text-center text-xs font-semibold text-ink-muted">
             {day}
           </p>
         ))}

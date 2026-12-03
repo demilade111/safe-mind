@@ -61,7 +61,7 @@ function ActivitySummary() {
     <div className="mt-6 grid gap-3 sm:grid-cols-2">
       {Object.entries(totals).map(([eventType, count]) => (
         <div key={eventType} className="rounded-2xl bg-surface p-4">
-          <p className="text-xs font-bold uppercase tracking-widest text-ink-muted">{eventType}</p>
+          <p className="text-xs font-semibold text-ink-muted">{eventType}</p>
           <p className="mt-1 text-2xl font-bold text-ink">{count}</p>
         </div>
       ))}

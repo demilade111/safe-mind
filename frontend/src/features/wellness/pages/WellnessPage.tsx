@@ -19,7 +19,7 @@ const RANGES = [
 function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
     <div className="rounded-2xl border border-primary/10 bg-white px-4 py-4">
-      <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{label}</p>
+      <p className="text-xs font-semibold text-ink-muted">{label}</p>
       <p className="mt-1 text-2xl font-bold text-ink">{value}</p>
       <p className="mt-0.5 text-xs text-ink-muted">{hint}</p>
     </div>

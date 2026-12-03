@@ -44,7 +44,7 @@ function AuthLayout({ title, subtitle, children, footer }: Props) {
         <div className="absolute inset-0 bg-gradient-to-t from-primary-dark via-primary-dark/40 to-primary-dark/10" />
         <div className="absolute inset-x-12 bottom-12">
           <div className="max-w-md rounded-3xl border border-white/15 bg-white/10 p-7 text-white backdrop-blur-xl">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">From a peer mentor</p>
+            <p className="text-xs font-semibold text-accent">From a peer mentor</p>
             <p className="mt-4 font-display text-2xl leading-snug">
               “My first winter away I didn’t know who to talk to. Now I get to be that person for
               someone else.”

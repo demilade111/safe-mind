@@ -15,7 +15,7 @@ function MoodBreakdown({ history, rangeLabel }: { history: Checkin[]; rangeLabel
       <div className="mt-4 flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
         <span className="text-3xl" aria-hidden="true">{dominant?.count ? dominant.mood.emoji : '🌱'}</span>
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">Most common</p>
+          <p className="text-xs font-semibold text-ink-muted">Most common</p>
           <p className="font-bold text-ink">{dominant?.count ? dominant.mood.label : 'No check-ins yet'}</p>
         </div>
       </div>

@@ -18,7 +18,7 @@ function CrisisCard() {
 
   return (
     <div className="rounded-2xl bg-primary-dark p-5 text-white">
-      <p className="text-[10px] font-bold uppercase tracking-widest text-white/60">Need help now?</p>
+      <p className="text-xs font-semibold text-white/60">Need help now?</p>
       <p className="mt-2 text-sm font-bold leading-snug">Support is here when things feel heavy</p>
       <p className="mt-2 text-xs leading-relaxed text-white/70">
         Safe Mind is not a crisis service. If you&apos;re in danger, contact local emergency services.

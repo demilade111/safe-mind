@@ -159,7 +159,7 @@ function ProfileSetupPage() {
         <div className="mt-8 rounded-3xl border border-primary/10 bg-white p-6 shadow-[0_24px_80px_-40px_rgba(19,72,50,0.35)] sm:p-8">
           <ProgressBar step={step} total={totalSteps} />
 
-          <p className="mt-4 text-xs font-bold uppercase tracking-widest text-ink-muted">
+          <p className="mt-4 text-xs font-semibold text-ink-muted">
             Step {step} of {totalSteps}
           </p>
 
@@ -307,7 +307,7 @@ function ProfileSetupPage() {
 
               {form.prompts.map((p, i) => (
                 <div key={i} className="rounded-2xl border border-primary/10 bg-surface p-4">
-                  <p className="text-xs font-bold uppercase tracking-widest text-ink-muted mb-2">
+                  <p className="text-xs font-semibold text-ink-muted mb-2">
                     Prompt {i + 1}
                   </p>
                   <select

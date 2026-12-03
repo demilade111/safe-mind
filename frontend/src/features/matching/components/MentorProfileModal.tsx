@@ -21,7 +21,7 @@ function ScoreBadge({ score }: { score: number }) {
 function PromptCard({ question, answer }: { question: string; answer: string }) {
   return (
     <div className="rounded-2xl border border-primary/10 bg-white p-5">
-      <p className="text-xs font-bold uppercase tracking-wider text-primary/60">{question}</p>
+      <p className="text-xs font-semibold text-primary/60">{question}</p>
       <p className="mt-2 text-sm leading-relaxed text-ink">{answer}</p>
     </div>
   )
@@ -99,7 +99,7 @@ function MentorProfileModal({ mentor, onClose, onMatch, onSkip }: Props) {
             </div>
 
             <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-ink-muted">Languages</p>
+              <p className="mb-2 text-xs font-semibold text-ink-muted">Languages</p>
               <div className="flex flex-wrap gap-2">
                 {mentor.languages.map((lang) => (
                   <span key={lang} className="rounded-full bg-primary-light px-3 py-1 text-xs font-semibold text-primary">
@@ -111,7 +111,7 @@ function MentorProfileModal({ mentor, onClose, onMatch, onSkip }: Props) {
 
             {mentor.interests.length > 0 && (
               <div>
-                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-ink-muted">Interests & vibes</p>
+                <p className="mb-2 text-xs font-semibold text-ink-muted">Interests & vibes</p>
                 <div className="flex flex-wrap gap-2">
                   {mentor.interests.map((interest) => (
                     <span key={interest} className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink shadow-sm ring-1 ring-primary/10">
@@ -128,7 +128,7 @@ function MentorProfileModal({ mentor, onClose, onMatch, onSkip }: Props) {
 
             {mentor.bio && (
               <div>
-                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-ink-muted">About</p>
+                <p className="mb-2 text-xs font-semibold text-ink-muted">About</p>
                 <p className="text-sm leading-relaxed text-ink-muted">{mentor.bio}</p>
               </div>
             )}

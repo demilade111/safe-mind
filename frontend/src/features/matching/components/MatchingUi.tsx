@@ -36,7 +36,7 @@ export function MatchScoreRing({ score, size = 112 }: MatchScoreRingProps) {
         <span className="font-black tracking-tight text-[#1a1a1a]" style={{ fontSize: size * 0.24 }}>
           {score}%
         </span>
-        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6b7280]">
+        <span className="text-xs font-semibold text-[#6b7280]">
           Match Score
         </span>
       </div>

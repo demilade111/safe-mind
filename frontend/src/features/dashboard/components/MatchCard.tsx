@@ -64,12 +64,12 @@ function MatchCard() {
         <div className="mt-6 rounded-2xl border border-primary/10 bg-surface p-5">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Match status</p>
+              <p className="text-xs font-semibold text-primary">Match status</p>
               <p className="mt-2 text-sm font-semibold text-ink">Not matched yet</p>
               <p className="mt-1 text-xs text-ink-muted">Typical match time: under 60 seconds</p>
             </div>
             <div className="rounded-2xl border border-primary/10 bg-white px-4 py-3 text-center">
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-muted">Ready</p>
+              <p className="text-xs font-semibold text-ink-muted">Ready</p>
               <p className="mt-1 font-display text-xl text-primary">3</p>
               <p className="text-[10px] text-ink-muted">criteria set</p>
             </div>

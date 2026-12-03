@@ -147,7 +147,7 @@ function NotificationsPage() {
           )}
           {groups.map((group) => (
             <section key={group.label} className="mb-6">
-              <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-widest text-ink-muted">{group.label}</h2>
+              <h2 className="mb-2 px-1 text-xs font-semibold text-ink-muted">{group.label}</h2>
               <ul className="space-y-1">
                 {group.items.map((notification) => (
                   <NotificationRow key={notification.id} notification={notification} onOpen={() => open(notification)} />

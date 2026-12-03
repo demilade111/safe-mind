@@ -14,7 +14,7 @@ function Navbar() {
             <span className="whitespace-nowrap font-display text-lg font-bold leading-none text-primary-dark sm:text-xl">
               Safe Mind
             </span>
-            <span className="ml-2 hidden text-[10px] font-bold uppercase tracking-[0.18em] text-ink-muted sm:inline">
+            <span className="ml-2 hidden text-xs font-semibold text-ink-muted sm:inline">
               You belong here
             </span>
           </div>

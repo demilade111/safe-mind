@@ -22,7 +22,7 @@ function DashboardHeader() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-ink sm:text-3xl">
-        {getGreeting()}, {name} 👋
+        {getGreeting()}, {name}
       </h1>
       <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>
 

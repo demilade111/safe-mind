@@ -31,7 +31,7 @@ function CrisisLineCard({ country, label, emphasis = false }: Props) {
               }`}
             >
               {line.number}
-              <span className="text-xs font-bold uppercase tracking-wide">Call</span>
+              <span className="text-xs font-semibold">Call</span>
             </a>
           ) : (
             <p className="mt-2 text-sm opacity-80">No national line on file yet.</p>

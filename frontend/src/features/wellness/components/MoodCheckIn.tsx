@@ -84,7 +84,7 @@ function MoodCheckIn({ compact = false }: { compact?: boolean }) {
 
           <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-accent/20 bg-white/70 px-4 py-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">Today</p>
+              <p className="text-xs font-semibold text-ink-muted">Today</p>
               <p className="mt-1 text-sm font-semibold text-ink">
                 {selected ? `${selected.emoji} ${selected.label}` : 'Not checked in yet'}
               </p>
