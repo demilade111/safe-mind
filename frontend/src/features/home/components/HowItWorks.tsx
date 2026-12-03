@@ -1,74 +1,62 @@
-import { ArrowIcon, ChatIcon, GlobeIcon, MoodIcon } from "@/shared/ui/icons"
+import arrival from "@/assets/journey-arrival.webp"
+import distance from "@/assets/journey-distance.webp"
+import night from "@/assets/journey-night.webp"
 
-const steps = [
+const moments = [
   {
-    number: "01",
-    eyebrow: "Tell us about you",
-    title: "Create a private profile",
-    description:
-      "Share your home country, university, program, and arrival year. Choose a display name for conversations.",
-    Icon: GlobeIcon,
-    accent: "bg-[#f3dcc8]",
+    when: "Week 1",
+    image: arrival,
+    alt: "A plane parked at an airport gate",
+    title: "You land",
+    body: "New phone plan, new bank, new accent to decode. Tell us where you are from and where you study, and choose the name people will see.",
+    product: "Private profile",
   },
   {
-    number: "02",
-    eyebrow: "Meet your person",
-    title: "Get a cultural peer match",
-    description:
-      "Our matching rules prioritize shared culture, campus life, study path, and a mentor who has already settled in.",
-    Icon: ChatIcon,
-    accent: "bg-primary-light",
+    when: "Week 4",
+    image: distance,
+    alt: "Calm open water at dusk stretching to the horizon",
+    title: "Home starts to feel far",
+    body: "Calls get harder to time across zones. We match you with a mentor using home country, university, program and arrival year, weighted 40/20/20/20.",
+    product: "Cultural peer match",
   },
   {
-    number: "03",
-    eyebrow: "Take it one day at a time",
-    title: "Talk and check in",
-    description:
-      "Start an anonymous chat when you are ready, then use the daily mood check-in to notice how you are doing.",
-    Icon: MoodIcon,
-    accent: "bg-accent-light",
+    when: "Week 6",
+    image: night,
+    alt: "An old stone bridge in an unfamiliar city at dusk",
+    title: "The first long night",
+    body: "Message your mentor anonymously, log a 30-second mood check-in, or open the crisis line for where you are and back home.",
+    product: "Chat, check-in, crisis line",
   },
 ]
 
 function HowItWorks() {
   return (
-    <section id="how-it-works" className="bg-white py-24 lg:py-32">
+    <section id="how-it-works" className="bg-white py-20 lg:py-28">
       <div className="section-shell">
-        <div className="grid gap-8 lg:grid-cols-[0.75fr_1.25fr] lg:items-end">
-          <div>
-            <p className="section-label">How it works</p>
-            <h2 className="mt-4 text-4xl leading-tight text-ink sm:text-5xl">
-              Less explaining.
-              <span className="block text-primary">More understanding.</span>
-            </h2>
-          </div>
-          <p className="max-w-xl text-lg leading-8 text-ink-muted lg:justify-self-end">
-            Getting support should not feel like another complicated thing to navigate. Start small,
-            stay private, and move at your own pace.
+        <div className="max-w-2xl">
+          <h2 className="text-balance text-4xl leading-tight text-ink sm:text-5xl">The first term, and where we fit in</h2>
+          <p className="mt-4 text-lg leading-8 text-ink-muted">
+            Most new students do not need a therapist in week one. They need someone who
+            recognises the feeling.
           </p>
         </div>
 
-        <div className="mt-16 grid gap-5 lg:grid-cols-3">
-          {steps.map(({ number, eyebrow, title, description, Icon, accent }) => (
-            <article key={number} className="step-card group">
-              <div className="flex items-start justify-between">
-                <span className={`flex h-14 w-14 items-center justify-center rounded-2xl ${accent}`}>
-                  <Icon className="h-6 w-6 text-primary-dark" />
-                </span>
-                <span className="font-display text-5xl text-primary/10">{number}</span>
-              </div>
-              <p className="mt-10 text-xs font-bold uppercase tracking-[0.16em] text-primary">
-                {eyebrow}
-              </p>
-              <h3 className="mt-3 text-2xl text-ink">{title}</h3>
-              <p className="mt-4 text-sm leading-7 text-ink-muted">{description}</p>
-              <div className="mt-8 flex items-center gap-2 text-sm font-bold text-primary">
-                Learn about step {number}
-                <ArrowIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-              </div>
-            </article>
+        <ol className="mt-14 grid gap-10 md:grid-cols-3 md:gap-6">
+          {moments.map((moment) => (
+            <li key={moment.when}>
+              <img
+                src={moment.image}
+                alt={moment.alt}
+                loading="lazy"
+                className="aspect-[4/3] w-full rounded-2xl object-cover"
+              />
+              <p className="mt-5 text-sm font-semibold text-primary">{moment.when}</p>
+              <h3 className="mt-1 text-2xl text-ink">{moment.title}</h3>
+              <p className="mt-3 text-[15px] leading-7 text-ink-muted">{moment.body}</p>
+              <p className="mt-4 border-t border-stone-200 pt-3 text-sm font-semibold text-ink">{moment.product}</p>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   )

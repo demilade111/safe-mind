@@ -30,7 +30,7 @@ function NeedsChooser() {
   const openCrisis = useCrisisModal((s) => s.open)
 
   return (
-    <section id="support" className="bg-white py-20">
+    <section id="start" className="bg-white py-20">
       <div className="section-shell">
         <h2 className="text-center text-3xl text-ink sm:text-4xl">What do you need right now?</h2>
         <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-4">

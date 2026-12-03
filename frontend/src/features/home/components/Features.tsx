@@ -1,4 +1,4 @@
-import { ChatIcon, GlobeIcon, LocationIcon, MoodIcon, ShieldIcon } from "@/shared/ui/icons"
+import { LocationIcon } from "@/shared/ui/icons"
 
 const moodOptions = ["Very low", "Low", "Okay", "Good", "Great"]
 
@@ -7,13 +7,12 @@ function Features() {
     <section id="support" className="bg-[#f1efe8] py-24 lg:py-32">
       <div className="section-shell">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="section-label justify-center">A softer place to land</p>
-          <h2 className="mt-4 text-balance text-4xl leading-tight text-ink sm:text-5xl">
-            Support shaped around the international student experience
+          <h2 className="text-balance text-4xl leading-tight text-ink sm:text-5xl">
+            Four things, done carefully
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-ink-muted">
-            Not a counselor directory. A private, culturally aware support system for the everyday
-            moments that can feel heavier when you are far from home.
+            Safe Mind is not a counselor directory. It is the small set of tools a new
+            international student actually reaches for, built so nobody has to share their real name.
           </p>
         </div>
 
@@ -22,10 +21,7 @@ function Features() {
             <div className="grid h-full gap-10 lg:grid-cols-[0.9fr_1.1fr]">
               <div className="flex flex-col justify-between">
                 <div>
-                  <span className="feature-icon bg-white/10 text-white">
-                    <GlobeIcon className="h-6 w-6" />
-                  </span>
-                  <p className="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+                  <p className="text-sm font-semibold text-accent">
                     Cultural peer matching
                   </p>
                   <h3 className="mt-3 text-3xl text-white">More than a shared language</h3>
@@ -68,10 +64,7 @@ function Features() {
           </article>
 
           <article className="feature-card bg-[#e6c5ad] lg:col-span-5">
-            <span className="feature-icon bg-white/55 text-primary-dark">
-              <ChatIcon className="h-6 w-6" />
-            </span>
-            <p className="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-primary-dark/65">
+            <p className="text-sm font-semibold text-primary-dark/65">
               Anonymous safe chat
             </p>
             <h3 className="mt-3 text-3xl text-primary-dark">Say what is hard to say</h3>
@@ -90,10 +83,7 @@ function Features() {
           </article>
 
           <article className="feature-card bg-white lg:col-span-5">
-            <span className="feature-icon bg-accent-light text-primary-dark">
-              <MoodIcon className="h-6 w-6" />
-            </span>
-            <p className="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-primary">
+            <p className="text-sm font-semibold text-primary">
               Daily mood check-in
             </p>
             <h3 className="mt-3 text-3xl text-ink">Thirty seconds for yourself</h3>
@@ -123,13 +113,9 @@ function Features() {
           </article>
 
           <article className="feature-card relative overflow-hidden bg-accent-light lg:col-span-7">
-            <div className="absolute -right-20 -top-20 h-56 w-56 rounded-full border-[38px] border-accent/20" />
             <div className="relative grid gap-8 sm:grid-cols-[1fr_auto] sm:items-end">
               <div>
-                <span className="feature-icon bg-primary text-white">
-                  <ShieldIcon className="h-6 w-6" />
-                </span>
-                <p className="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-primary">
+                <p className="text-sm font-semibold text-primary">
                   One-tap crisis support
                 </p>
                 <h3 className="mt-3 text-3xl text-ink">The right help, where you are</h3>

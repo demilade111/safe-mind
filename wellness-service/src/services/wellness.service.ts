@@ -14,7 +14,7 @@ export async function submitCheckin(userId: string, moodScore: number, note?: st
     .where(and(eq(checkins.userId, userId), gte(checkins.checkedInAt, startOfDay)))
     .limit(1);
 
-  if (existing) throw new AppError("Already checked in today", 400);
+  if (existing) throw new AppError("Already checked in today", 409);
 
   try {
     const [checkin] = await db
@@ -22,14 +22,14 @@ export async function submitCheckin(userId: string, moodScore: number, note?: st
       .values({ userId, moodScore, note })
       .returning();
 
-    await publishEvent("safemind.checkins", {
+    void publishEvent("safemind.checkins", {
       moodScore: checkin.moodScore,
       checkinDate: checkin.checkinDate,
     });
 
     return checkin;
-  } catch (err: any) {
-    if (err.code === "23505") throw new AppError("Already checked in today", 400);
+  } catch (err) {
+    if ((err as { code?: string }).code === "23505") throw new AppError("Already checked in today", 409);
     throw err;
   }
 }
