@@ -48,9 +48,15 @@ safe-mind/
 │   └── Caddyfile
 ├── db/
 │   └── init.sql            ← pre-creates shared enums + drizzle schema on first boot
+├── docker/
+│   └── service.Dockerfile  ← one multi-stage Dockerfile for every service (ARG SERVICE; dev, typecheck, prod)
 ├── shared/
+│   ├── http/               ← @safe-mind/http (createApp, startServer, validate, errors, health)
 │   ├── verifyToken/        ← @safe-mind/verify-token (JWT middleware, used by all services)
-│   └── db/                 ← @safe-mind/db (withRetry helper for DB connections)
+│   ├── db/                 ← @safe-mind/db (withRetry helper for DB connections)
+│   ├── logger/             ← @safe-mind/logger (pretty in dev, JSON in production)
+│   ├── cors/  rateLimiter/ ← CORS config and Redis-backed rate limits
+│   └── events/  kafka/     ← RabbitMQ and Kafka helpers
 ├── auth-service/           ← port 3001
 ├── user-service/           ← port 3002
 ├── booking-service/        ← port 3003 (Phase 2 feature — built early)
@@ -76,9 +82,11 @@ src/
 ├── controllers/        ← req/res handling, calls service
 ├── routes/             ← maps paths to controllers
 ├── errors/
-│   └── AppError.ts     ← domain error with statusCode
-└── index.ts            ← express setup, calls withRetry(runMigrations)
+│   └── AppError.ts     ← re-exports AppError from @safe-mind/http
+└── index.ts            ← createApp + startServer, calls withRetry(runMigrations)
 ```
+
+Routes declare validation with `validate({ body, query, params })` and `uuidParams(...)`. Controllers are `asyncHandler` one-liners that read the user with `currentUser(req)`. Never send error responses by hand: throw `AppError` and let the shared error handler map it.
 
 ## API Routes
 
@@ -111,7 +119,7 @@ src/
 | GET | `/api/users/profile/:id` | — | Get profile by userId |
 | PATCH | `/api/users/profile` | ✅ | Update own profile |
 | DELETE | `/api/users/profile` | ✅ | Delete own profile |
-| GET | `/api/users/mentors` | — | List available peer mentors |
+| GET | `/api/users/counselors` | — | List counselors |
 
 ### matching-service (Sprint 4)
 | Method | Route | Auth | Description |
@@ -247,6 +255,9 @@ Exports: `verifyToken` (Express middleware), `verifyJwt` (plain function), `Toke
 ### @safe-mind/db (`shared/db/src/index.ts`)
 Exports: `withRetry(fn, retries, delayMs)` — retries async DB operations on failure
 
+### @safe-mind/http (`shared/http/src/index.ts`)
+Exports: `createApp`, `startServer` (graceful SIGTERM shutdown), `asyncHandler`, `validate`, `uuidParams`, `AppError`, `errorHandler`, `notFoundHandler`. Every service gets `/health` (liveness) and `/ready` (runs the service's `ready` check, usually `SELECT 1`).
+
 ## Local Docs
 
 All docs live at `/Users/dez/Desktop/Safe Mind/docs/` — gitignored, local only.
@@ -284,13 +295,21 @@ npm install
 docker compose up --build
 ```
 
-Smoke test:
+Smoke test (`/healthz/<name>` is rewritten by Caddy to that service's `/ready`):
 ```bash
 curl localhost:3000/health
 curl localhost:3000/healthz/auth
 curl localhost:3000/healthz/user
 curl localhost:3000/healthz/booking
 ```
+
+## CI/CD
+
+`.github/workflows/ci.yml` runs five jobs: `backend` (typecheck + tests), `frontend` (lint, test, build), `infra` (compose config + `caddy validate`), `images` (builds all 9 services and the frontend at the `prod` target, pushes to Docker Hub on master when `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` are set) and `smoke` (`docker compose up --wait`, then signup → profile → check-in through the gateway).
+
+## Docs
+
+`README.md` (overview, setup, roadmap) and `ARCHITECTURE.md` (design and flows). Keep them in sync with the code when behaviour changes.
 
 ## Sprints
 
@@ -306,15 +325,21 @@ curl localhost:3000/healthz/booking
 - **Sprint 9** ✅ — notifications + RabbitMQ, notifications inbox
 - **Sprint 10** ✅ — DevOps, CI/CD, health checks, structured logs, unit tests
 - **Sprint 11** 🟡 — Redis rate limiting and match cache done; load testing and production deployment remain
-- **Sprint 12** 🟡 — Kafka check-in analytics done; interview readiness remains
+- **Sprint 12** 🟡 — Kafka check-in analytics, README and architecture doc done; production deployment remains
 
 ## Testing
 
-`npm test` runs every workspace's `test/*.test.ts` with `node --import tsx --test`. Keep business rules in pure modules (e.g. `matching-service/src/services/score.ts`, `wellness-service/src/data/crisisLines.ts`) so they can be tested without a database.
+`npm test` runs every workspace's `test/*.test.ts` with `node --import tsx --test` (53 tests, frontend included). Keep business rules in pure modules (e.g. `matching-service/src/services/score.ts`, `wellness-service/src/data/crisisLines.ts`) so they can be tested without a database.
 
 ## Frontend Conventions
 
-- Authenticated pages wrap their content in `shared/components/AppShell` (sidebar on desktop, top bar + bottom tab bar + "More" sheet on mobile)
+- Layers: `src/app` (App, router) → `src/layout` (AppShell, nav) → `src/features/*` → `src/shared` (`lib`, `ui`). Lower layers never import higher ones.
+- Import with the `@/` alias. Other code imports a feature only through its `index.ts` barrel.
+- Each feature keeps `api/`, `hooks/`, `components/`, `pages/` and `types.ts` as needed. Pages are lazy-loaded in `app/router.tsx`.
+- Authenticated pages wrap their content in `@/layout/AppShell` (sidebar on desktop, top bar + bottom tab bar + "More" sheet on mobile)
+- Auth state is `checking | authenticated | anonymous` in `features/auth/store/authStore.ts`; guard routes with `ProtectedRoute`, `RoleProtectedRoute` and `PublicOnlyRoute`.
 - API base URL comes from `VITE_API_URL` via `shared/lib/config.ts`
 - Mood scale and analytics helpers live in `features/wellness/utils/mood.ts`
-- Profile option lists live in `features/auth/data/profileOptions.ts`
+- Profile option lists live in `shared/lib/profileOptions.ts`
+- Crisis help lives in `features/crisis` (time-zone country detection in `lib/location.ts`)
+- Copy uses sentence case; section labels use the `.section-label` class. Prefer real photography over gradients and emoji decoration.
