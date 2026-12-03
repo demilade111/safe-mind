@@ -1,9 +1,11 @@
+import { Link } from "react-router-dom"
 import heroImage from "@/assets/safe-mind-peer-support.webp"
 import Features from "../components/Features"
 import Footer from "../components/Footer"
 import Hero from "../components/Hero"
 import HowItWorks from "../components/HowItWorks"
 import Navbar from "../components/Navbar"
+import NeedsChooser from "../components/NeedsChooser"
 import { ArrowIcon } from "@/shared/ui/icons"
 
 function LandingPage() {
@@ -12,6 +14,7 @@ function LandingPage() {
       <Navbar />
       <main>
         <Hero />
+        <NeedsChooser />
         <HowItWorks />
         <Features />
 
@@ -63,10 +66,10 @@ function LandingPage() {
               Create your private profile and find a culturally relevant peer mentor when you are
               ready.
             </p>
-            <a href="/signup" className="primary-button mx-auto mt-8">
+            <Link to="/signup" className="primary-button mx-auto mt-8">
               Find my peer
               <ArrowIcon className="h-4 w-4" />
-            </a>
+            </Link>
           </div>
         </section>
       </main>

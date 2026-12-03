@@ -1,11 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { LogoMark } from '@/shared/ui/LogoMark'
-import { ArrowIcon } from '@/shared/ui/icons'
 import { Avatar } from '@/shared/ui/Avatar'
 import { useCounselors } from '../hooks/useCounselors'
 import { type Counselor } from '../api/counselors.api'
 import { BookSessionModal } from '@/features/bookings'
+import AppShell from '@/layout/AppShell'
 
 function CounselorCard({ counselor, onBook }: { counselor: Counselor; onBook: (counselor: Counselor) => void }) {
   return (
@@ -50,24 +48,8 @@ function CounselorBrowsePage() {
   const [booking, setBooking] = useState<Counselor | null>(null)
 
   return (
-    <main className="min-h-screen bg-surface">
-      <header className="sticky top-0 z-20 border-b border-primary/10 bg-white/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
-          <Link to="/dashboard" className="flex items-center gap-2.5">
-            <LogoMark className="h-8 w-8" />
-            <span className="font-display text-lg font-bold text-primary-dark">Safe Mind</span>
-          </Link>
-          <Link
-            to="/dashboard"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted transition hover:text-primary"
-          >
-            <ArrowIcon className="h-4 w-4 rotate-180" />
-            Dashboard
-          </Link>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+    <AppShell>
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
         <p className="section-label">Licensed support</p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-ink sm:text-4xl">Browse Counselors</h1>
         <p className="mt-2 text-base text-ink-muted">
@@ -104,7 +86,7 @@ function CounselorBrowsePage() {
       </div>
 
       {booking && <BookSessionModal counselor={booking} onClose={() => setBooking(null)} />}
-    </main>
+    </AppShell>
   )
 }
 

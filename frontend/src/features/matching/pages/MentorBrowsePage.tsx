@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { LogoMark } from '@/shared/ui/LogoMark'
 import { type MentorProfile } from '../types'
 import { Avatar } from '@/shared/ui/Avatar'
-import { CloseIcon, CheckIcon, ArrowIcon } from '@/shared/ui/icons'
+import { CloseIcon, CheckIcon } from '@/shared/ui/icons'
 import MentorProfileModal from '../components/MentorProfileModal'
 import MatchConfirmModal from '../components/MatchConfirmModal'
 import { useMentors, useSelectMentor, useMyMatch } from '../hooks/useMatching'
+import AppShell from '@/layout/AppShell'
 
 function ScoreBadge({ score }: { score: number }) {
   const color =
@@ -145,24 +144,8 @@ function MentorBrowsePage() {
   }
 
   return (
-    <main className="min-h-screen bg-surface">
-      <header className="sticky top-0 z-20 border-b border-primary/10 bg-white/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
-          <Link to="/dashboard" className="flex items-center gap-2.5">
-            <LogoMark className="h-8 w-8" />
-            <span className="font-display text-lg font-bold text-primary-dark">Safe Mind</span>
-          </Link>
-          <Link
-            to="/dashboard"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted transition hover:text-primary"
-          >
-            <ArrowIcon className="h-4 w-4 rotate-180" />
-            Dashboard
-          </Link>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+    <AppShell>
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="section-label">Peer matching</p>
@@ -252,7 +235,7 @@ function MentorBrowsePage() {
           onCancel={() => setPendingMatch(null)}
         />
       )}
-    </main>
+    </AppShell>
   )
 }
 

@@ -1,74 +1,81 @@
+import { useEffect, useMemo, useRef } from 'react'
 import { useAuthStore } from '@/features/auth'
-import { useCrisisLine } from '@/features/wellness'
+import { ShieldIcon, CloseIcon } from '@/shared/ui/icons'
 import useCrisisModal from '../hooks/useCrisisModal'
-import { ShieldIcon } from '@/shared/ui/icons'
+import { detectCurrentCountry } from '../lib/location'
+import CrisisLineCard from './CrisisLineCard'
+
+const DEFAULT_COUNTRY = 'International'
 
 function CrisisResourcesModal() {
   const isOpen = useCrisisModal((s) => s.isOpen)
   const close = useCrisisModal((s) => s.close)
-  const profile = useAuthStore((s) => s.profile)
-  const { data: crisisLine, isLoading, isError } = useCrisisLine(profile?.homeCountry ?? '')
+  const homeCountry = useAuthStore((s) => s.profile?.homeCountry ?? '')
+  const currentCountry = useMemo(() => detectCurrentCountry(), [])
+  const closeRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!isOpen) return
+    closeRef.current?.focus()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isOpen, close])
 
   if (!isOpen) return null
 
+  const here = currentCountry || homeCountry || DEFAULT_COUNTRY
+  const showHome = Boolean(homeCountry) && homeCountry.toLowerCase() !== here.toLowerCase()
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/45 backdrop-blur-sm sm:items-center sm:px-4"
       onClick={close}
     >
       <div
-        className="w-full max-w-sm rounded-3xl border border-primary/10 bg-white p-6 shadow-[0_32px_80px_-24px_rgba(22,59,48,0.4)]"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="crisis-title"
+        className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white p-6 shadow-[0_32px_80px_-24px_rgba(22,59,48,0.45)] sm:max-w-md sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex flex-col items-center text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-dark text-white">
-            <ShieldIcon className="h-6 w-6" />
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+              <ShieldIcon className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 id="crisis-title" className="text-xl font-bold text-ink">You are not alone</h2>
+              <p className="text-xs text-ink-muted">Free, confidential lines you can call now</p>
+            </div>
           </div>
-          <h2 className="mt-4 text-xl font-bold text-ink">Crisis resources</h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-            Safe Mind is not a crisis service. If you or someone else is in immediate danger, use
-            local emergency services or the crisis line below.
-          </p>
-
-          <div className="mt-5 w-full rounded-2xl bg-surface p-5 text-left">
-            {isLoading && <p className="text-sm text-ink-muted">Loading crisis line...</p>}
-            {isError && (
-              <p className="text-sm text-ink-muted">
-                We couldn&apos;t find a local crisis line for your profile. Please contact local
-                emergency services directly.
-              </p>
-            )}
-            {!isLoading && !isError && crisisLine && (
-              <>
-                <p className="text-sm font-bold text-ink">{crisisLine.name}</p>
-                <a
-                  href={`tel:${crisisLine.number}`}
-                  className="mt-1 block text-lg font-bold text-primary"
-                >
-                  {crisisLine.number}
-                </a>
-                {crisisLine.url && (
-                  <a
-                    href={crisisLine.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-1 block text-xs font-semibold text-primary underline"
-                  >
-                    More resources
-                  </a>
-                )}
-              </>
-            )}
-          </div>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={close}
+            className="rounded-full p-2 text-ink-muted hover:bg-surface"
+            aria-label="Close crisis resources"
+          >
+            <CloseIcon />
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={close}
-          className="mt-6 w-full rounded-xl bg-primary py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_-10px_rgba(26,107,74,0.7)] transition hover:bg-primary-dark"
-        >
-          Close
-        </button>
+        <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">
+          If you or someone else is in immediate danger, call your local emergency number (for
+          example 911, 999 or 112) right now.
+        </p>
+
+        <div className="mt-4 space-y-3">
+          <CrisisLineCard country={here} label={currentCountry ? 'Where you are now' : 'Your country'} emphasis />
+          {showHome && <CrisisLineCard country={homeCountry} label="Back home" />}
+        </div>
+
+        <p className="mt-4 text-xs leading-5 text-ink-muted">
+          Safe Mind is peer support, not a crisis service. Your location is estimated from your
+          device’s time zone and never leaves your browser.
+        </p>
       </div>
     </div>
   )

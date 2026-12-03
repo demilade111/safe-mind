@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom"
 import heroImage from "@/assets/safe-mind-peer-support.webp"
 import { ArrowIcon, CheckIcon, ChatIcon, GlobeIcon, MoodIcon } from "@/shared/ui/icons"
 
@@ -26,10 +27,10 @@ function Hero() {
               culture, campus, and the quiet weight of starting over somewhere new.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <a href="/signup" className="primary-button group">
+              <Link to="/signup" className="primary-button group">
                 Find my peer
                 <ArrowIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-              </a>
+              </Link>
               <a href="#how-it-works" className="secondary-button">
                 See how it works
               </a>
